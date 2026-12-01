@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Tibia Buff Timers</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: #111;
+  color: #e0c080;
+  font-family: Verdana, sans-serif;
+  margin: 0;
+}
+
+.app {
+  width: 100%;
+  min-height: 100vh;
+  background: #252525;
+  border: 2px solid #252525;
+  padding: 16px;
+}
+
+/* Volume control - top-right overlay */
+.volume-control {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: 99999;
+}
+
+.volume-toggle {
+  width: 34px;
+  height: 34px;
+  background: #111;
+  color: #ffd66b;
+  border: 1px solid #555;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.volume-toggle:hover {
+  border-color: #e0c080;
+}
+
+.volume-panel {
+  display: none;
+  width: 150px;
+  padding: 8px;
+  background: #111;
+  border: 1px solid #555;
+  color: #ffd66b;
+  font-size: 11px;
+  position: absolute;
+  top: 38px;
+  right: 0;
+}
+
+.volume-control.open .volume-panel {
+  display: block;
+}
+
+.volume-panel label {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.volume-panel input {
+  width: 100%;
+}
+
+#volumeValue {
+  display: block;
+  margin-top: 4px;
+  text-align: center;
+}
+
+.test-sound-btn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 5px;
+  background: #222;
+  color: #ffd66b;
+  border: 1px solid #555;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.test-sound-btn:hover {
+  border-color: #e0c080;
+  color: #fff;
+}
+
+/* Inventory */
+.inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 64px);
+  gap: 14px;
+  align-items: start;
+}
+
+.item-card {
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.sound-select {
+  width: 64px;
+  height: 20px;
+  margin-bottom: 4px;
+  background: #111;
+  color: #ffd66b;
+  border: 1px solid #555;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.sound-select:focus {
+  outline: none;
+  border-color: #e0c080;
+}
+
+.slot-wrap {
+  position: relative;
+  width: 64px;
+  height: 64px;
+}
+
+.slot {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  background: #050505;
+  border: 2px solid #555;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  overflow: hidden;
+  font-size: 0;
+}
+
+.slot:hover {
+  border-color: #e0c080;
+}
+
+.slot:active {
+  border-color: #ffcc00;
+  transform: scale(0.96);
+}
+
+.slot img {
+  max-width: 48px;
+  max-height: 42px;
+  pointer-events: none;
+  display: block;
+  transform: translateY(-5px);
+}
+
+.slot.active {
+  border-color: #b8943a;
+}
+
+.slot.finished {
+  border-color: #ffcc00;
+  box-shadow: 0 0 8px #ffcc00;
+}
+
+/* Duration label on item button */
+.duration-label {
+  position: absolute;
+  bottom: 1px;
+  left: 1px;
+  right: 1px;
+  height: 14px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #ffd66b;
+  font-size: 10px;
+  line-height: 14px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 4;
+}
+
+/* Add custom timer card */
+.add-timer-card {
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.add-timer-spacer {
+  width: 64px;
+  height: 20px;
+  margin-bottom: 4px;
+}
+
+.add-timer-slot {
+  width: 64px;
+  height: 64px;
+  background: #111;
+  border: 2px dashed #555;
+  color: #ffd66b;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.add-timer-slot:hover {
+  border-color: #e0c080;
+  color: #fff;
+}
+
+/* Overlay buttons */
+.control-btn {
+  position: absolute;
+  top: 2px;
+  width: 17px;
+  height: 14px;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 14px;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.85);
+  color: #ddd;
+  z-index: 10;
+}
+
+.repeat-btn {
+  left: 2px;
+}
+
+.cancel-btn {
+  right: 2px;
+  font-size: 12px;
+}
+
+.control-btn:hover {
+  color: #fff;
+}
+
+.repeat-btn.repeat-active {
+  color: #ffcc00;
+  text-shadow: 0 0 5px #ffcc00;
+}
+
+.item-card.running .control-btn,
+.item-card.finished .control-btn {
+  display: flex;
+}
+
+/* Progress bar */
+.mini-progress {
+  width: 64px;
+  height: 4px;
+  background: #333;
+  margin-top: 4px;
+  opacity: 0;
+}
+
+.item-card.running .mini-progress,
+.item-card.finished .mini-progress {
+  opacity: 1;
+}
+
+.mini-progress-bar {
+  height: 4px;
+  width: 0%;
+  background: #e0c080;
+}
+
+.mini-progress-bar.finished-bar {
+  background: #ffcc00;
+}
+
+/* Timer text */
+.timer-under {
+  width: 64px;
+  min-height: 18px;
+  margin-top: 3px;
+  color: #ffd66b;
+  font-size: 13px;
+  font-weight: bold;
+  text-align: center;
+}
+
+.timer-under.finished-text {
+  color: #ffcc00;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .app {
+    padding: 10px;
+  }
+
+  .inventory-grid {
+    grid-template-columns: repeat(auto-fill, 58px);
+    gap: 10px;
+  }
+
+  .item-card,
+  .slot-wrap,
+  .slot,
+  .timer-under,
+  .mini-progress,
+  .sound-select,
+  .add-timer-card,
+  .add-timer-spacer,
+  .add-timer-slot {
+    width: 58px;
+  }
+
+  .slot-wrap,
+  .slot,
+  .add-timer-slot {
+    height: 58px;
+  }
+
+  .slot img {
+    max-width: 44px;
+    max-height: 38px;
+    transform: translateY(-4px);
+  }
+
+  .timer-under {
+    font-size: 13px;
+  }
+
+  .sound-select {
+    font-size: 9px;
+  }
+
+  .duration-label {
+    font-size: 9px;
+    height: 13px;
+    line-height: 13px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="volume-control">
+  <button class="volume-toggle" type="button" title="Volume">🔊</button>
+
+  <div class="volume-panel">
+    <label for="volumeSlider">Volume</label>
+    <input id="volumeSlider" type="range" min="0" max="100" value="100">
+    <span id="volumeValue">100%</span>
+
+    <button id="testSoundButton" type="button" class="test-sound-btn">
+      Test sound
+    </button>
+  </div>
+</div>
+
+<div class="app">
+  <div class="inventory-grid" id="inventoryGrid"></div>
+</div>
+
+<script>
+var DEFAULT_ITEMS = [
+  {
+    key: "buff-potion",
+    name: "Buff Potion",
+    image: "pots.png",
+    duration: 600,
+    title: "Buff Potion - 10 minutes",
+    custom: false
+  },
+  {
+    key: "plasma-amulet",
+    name: "Plasma Amulet",
+    image: "amulet.gif",
+    duration: 1740,
+    title: "Plasma Amulet - 29 minutes",
+    custom: false
+  },
+  {
+    key: "snake-poison-flask",
+    name: "Snake Poison Flask",
+    image: "https://static.wikia.nocookie.net/tibia/images/2/29/Flask_with_Snake_Poison.gif/revision/latest?cb=20190701193451&path-prefix=en&format=original",
+    duration: 1800,
+    title: "Snake Poison Flask - 30 minutes",
+    custom: false
+  },
+  {
+    key: "food-timer",
+    name: "Food Timer",
+    image: "https://static.wikia.nocookie.net/tibia/images/a/a9/Tropical_Marinated_Tiger.gif/revision/latest?cb=20190115180335&path-prefix=en&format=original",
+    duration: 3600,
+    title: "Food Timer - 60 minutes",
+    custom: false
+  },
+  {
+    key: "cube-timer",
+    name: "Cube Timer",
+    image: "https://static.wikia.nocookie.net/tibia/images/6/61/The_Supreme_Cube.gif/revision/latest?cb=20190707022355&path-prefix=en&format=original",
+    duration: 7200,
+    title: "Cube Timer - 120 minutes",
+    custom: false
+  },
+  {
+    key: "afk-timer",
+    name: "AFK Timer",
+    image: "https://static.wikia.nocookie.net/tibia/images/e/e4/Outfit_Citizen_Male.gif/revision/latest?cb=20060828193959&path-prefix=en&format=original",
+    duration: 900,
+    title: "AFK Timer - 15 minutes",
+    custom: false
+  },
+  {
+    key: "test-alert",
+    name: "Test Alert",
+    image: "https://static.wikia.nocookie.net/tibia/images/4/41/White_Notes_Effect.gif/revision/latest?cb=20150130201243&path-prefix=en&format=original",
+    duration: 2,
+    title: "Test Alert - 2 seconds",
+    custom: false
+  }
+];
+
+var ALERTS = [
+  { label: "Alert 1", file: "Alert1.wav" },
+  { label: "Alert 2", file: "Alert2.wav" },
+  { label: "Alert 3", file: "Alert3.wav" },
+  { label: "Alert 4", file: "Alert4.wav" },
+  { label: "Alert 5", file: "Alert5.wav" },
+  { label: "Alert 6", file: "Alert6.wav" }
+];
+
+var ITEMS = [];
+var timers = {};
+
+var SOUND_SETTINGS_STORAGE_KEY = "tibiaTimerSoundSettings";
+var VOLUME_STORAGE_KEY = "tibiaTimerVolume";
+var CUSTOM_TIMERS_STORAGE_KEY = "tibiaCustomTimers";
+
+var savedSoundSettings = {};
+var customTimers = [];
+
+var savedVolume = localStorage.getItem(VOLUME_STORAGE_KEY);
+var alertVolume = savedVolume === null ? 1 : Number(savedVolume);
+
+try {
+  savedSoundSettings = JSON.parse(localStorage.getItem(SOUND_SETTINGS_STORAGE_KEY)) || {};
+} catch (error) {
+  savedSoundSettings = {};
+}
+
+try {
+  customTimers = JSON.parse(localStorage.getItem(CUSTOM_TIMERS_STORAGE_KEY)) || [];
+} catch (error) {
+  customTimers = [];
+}
+
+if (Number.isNaN(alertVolume)) {
+  alertVolume = 1;
+}
+
+function rebuildItems() {
+  ITEMS = DEFAULT_ITEMS.concat(customTimers);
+}
+
+function saveSoundSettings() {
+  localStorage.setItem(
+    SOUND_SETTINGS_STORAGE_KEY,
+    JSON.stringify(savedSoundSettings)
+  );
+}
+
+function saveCustomTimers() {
+  localStorage.setItem(
+    CUSTOM_TIMERS_STORAGE_KEY,
+    JSON.stringify(customTimers)
+  );
+}
+
+function formatDurationLabel(seconds) {
+  if (seconds < 60) {
+    return seconds + "s";
+  }
+
+  var minutes = Math.round(seconds / 60);
+
+  if (minutes < 60) {
+    return minutes + "m";
+  }
+
+  var hours = Math.floor(minutes / 60);
+  var remainingMinutes = minutes % 60;
+
+  if (remainingMinutes === 0) {
+    return hours + "h";
+  }
+
+  return hours + "h " + remainingMinutes + "m";
+}
+
+function buildInventory() {
+  rebuildItems();
+
+  var inventoryGrid = document.getElementById("inventoryGrid");
+  inventoryGrid.innerHTML = "";
+
+  buildAddTimerButton(inventoryGrid);
+
+  ITEMS.forEach(function(item) {
+    var card = document.createElement("div");
+    card.className = "item-card";
+    card.dataset.key = item.key;
+    card.dataset.name = item.name;
+    card.dataset.image = item.image;
+    card.dataset.duration = item.duration;
+    card.dataset.customSound = "";
+
+    var select = document.createElement("select");
+    select.className = "sound-select";
+
+    ALERTS.forEach(function(alertItem) {
+      var option = document.createElement("option");
+      option.value = alertItem.file;
+      option.textContent = alertItem.label;
+      select.appendChild(option);
+    });
+
+    var customOption = document.createElement("option");
+    customOption.value = "custom";
+    customOption.textContent = "Custom...";
+    select.appendChild(customOption);
+
+    var savedSetting = savedSoundSettings[item.key];
+
+    if (savedSetting) {
+      if (savedSetting.mode === "custom") {
+        card.dataset.customSound = savedSetting.value;
+        select.value = "custom";
+        select.dataset.previousValue = "custom";
+      } else {
+        select.value = savedSetting.value;
+        select.dataset.previousValue = savedSetting.value;
+      }
+    } else {
+      select.dataset.previousValue = select.value;
+    }
+
+    var slotWrap = document.createElement("div");
+    slotWrap.className = "slot-wrap";
+
+    var repeatButton = document.createElement("button");
+    repeatButton.className = "control-btn repeat-btn";
+    repeatButton.type = "button";
+    repeatButton.title = "Repeat off";
+    repeatButton.textContent = "⟳";
+
+    var cancelButton = document.createElement("button");
+    cancelButton.className = "control-btn cancel-btn";
+    cancelButton.type = "button";
+    cancelButton.title = "Cancel timer";
+    cancelButton.textContent = "×";
+
+    var slot = document.createElement("button");
+    slot.className = "slot";
+    slot.type = "button";
+    slot.title = item.title;
+
+    var img = document.createElement("img");
+    img.src = item.image;
+    img.alt = item.name;
+
+    var durationLabel = document.createElement("span");
+    durationLabel.className = "duration-label";
+    durationLabel.textContent = formatDurationLabel(item.duration);
+
+    slot.appendChild(img);
+    slot.appendChild(durationLabel);
+
+    slotWrap.appendChild(repeatButton);
+    slotWrap.appendChild(cancelButton);
+    slotWrap.appendChild(slot);
+
+    var progress = document.createElement("div");
+    progress.className = "mini-progress";
+
+    var progressBar = document.createElement("div");
+    progressBar.className = "mini-progress-bar";
+
+    progress.appendChild(progressBar);
+
+    var timerUnder = document.createElement("div");
+    timerUnder.className = "timer-under";
+
+    card.appendChild(select);
+    card.appendChild(slotWrap);
+    card.appendChild(progress);
+    card.appendChild(timerUnder);
+
+    inventoryGrid.appendChild(card);
+
+    setupCardEvents(card, item);
+  });
+}
+
+function buildAddTimerButton(inventoryGrid) {
+  var addCard = document.createElement("div");
+  addCard.className = "add-timer-card";
+
+  var spacer = document.createElement("div");
+  spacer.className = "add-timer-spacer";
+
+  var addButton = document.createElement("button");
+  addButton.className = "add-timer-slot";
+  addButton.type = "button";
+  addButton.title = "Add custom timer";
+  addButton.textContent = "+";
+
+  addButton.addEventListener("click", createCustomTimer);
+
+  addCard.appendChild(spacer);
+  addCard.appendChild(addButton);
+
+  inventoryGrid.appendChild(addCard);
+}
+
+function setupCardEvents(card, item) {
+  var slot = card.querySelector(".slot");
+  var repeatButton = card.querySelector(".repeat-btn");
+  var cancelButton = card.querySelector(".cancel-btn");
+  var soundSelect = card.querySelector(".sound-select");
+
+  soundSelect.addEventListener("change", function() {
+    if (soundSelect.value === "custom") {
+      var customSound = prompt(
+        "Enter custom alert sound link or local filename:",
+        card.dataset.customSound || ""
+      );
+
+      if (customSound && customSound.trim() !== "") {
+        var cleanSound = customSound.trim();
+
+        card.dataset.customSound = cleanSound;
+
+        savedSoundSettings[item.key] = {
+          mode: "custom",
+          value: cleanSound
+        };
+
+        saveSoundSettings();
+
+        soundSelect.value = "custom";
+        soundSelect.dataset.previousValue = "custom";
+
+        if (timers[item.key]) {
+          timers[item.key].sound = cleanSound;
+        }
+      } else {
+        soundSelect.value = soundSelect.dataset.previousValue || "Alert1.wav";
+      }
+    } else {
+      savedSoundSettings[item.key] = {
+        mode: "preset",
+        value: soundSelect.value
+      };
+
+      saveSoundSettings();
+
+      soundSelect.dataset.previousValue = soundSelect.value;
+      card.dataset.customSound = "";
+
+      if (timers[item.key]) {
+        timers[item.key].sound = soundSelect.value;
+      }
+    }
+  });
+
+  slot.addEventListener("click", function() {
+    var selectedSound = getSelectedSound(card);
+    startOrResetTimer(item.key, item.image, item.name, item.duration, selectedSound);
+  });
+
+  repeatButton.addEventListener("click", function(event) {
+    event.stopPropagation();
+    toggleRepeat(item.key);
+  });
+
+  cancelButton.addEventListener("click", function(event) {
+    event.stopPropagation();
+    cancelTimer(item.key);
+  });
+
+  if (item.custom) {
+    slot.addEventListener("contextmenu", function(event) {
+      event.preventDefault();
+      deleteCustomTimer(item.key, item.name);
+    });
+
+    setupLongPressDelete(slot, item);
+  }
+}
+
+function setupLongPressDelete(slot, item) {
+  var pressTimer = null;
+
+  slot.addEventListener("touchstart", function() {
+    pressTimer = setTimeout(function() {
+      deleteCustomTimer(item.key, item.name);
+    }, 800);
+  });
+
+  slot.addEventListener("touchend", function() {
+    clearTimeout(pressTimer);
+  });
+
+  slot.addEventListener("touchmove", function() {
+    clearTimeout(pressTimer);
+  });
+}
+
+function createCustomTimer() {
+  var name = prompt("Timer name:", "Custom Timer");
+
+  if (!name || name.trim() === "") {
+    return;
+  }
+
+  var minutesInput = prompt("Duration in minutes:", "10");
+
+  if (!minutesInput || minutesInput.trim() === "") {
+    return;
+  }
+
+  var minutes = Number(minutesInput);
+
+  if (Number.isNaN(minutes) || minutes <= 0) {
+    alert("Please enter a valid number of minutes.");
+    return;
+  }
+
+  var image = prompt(
+    "Icon image URL or local filename:",
+    "custom-icon.png"
+  );
+
+  if (!image || image.trim() === "") {
+    return;
+  }
+
+  var cleanName = name.trim();
+  var cleanImage = image.trim();
+  var durationSeconds = Math.round(minutes * 60);
+
+  var customKey =
+    "custom-" +
+    Date.now() +
+    "-" +
+    Math.random().toString(16).slice(2);
+
+  var customTimer = {
+    key: customKey,
+    name: cleanName,
+    image: cleanImage,
+    duration: durationSeconds,
+    title: cleanName + " - " + minutes + " minutes (Right-Click to delete)",
+    custom: true
+  };
+
+  customTimers.push(customTimer);
+  saveCustomTimers();
+
+  buildInventory();
+  renderTimers();
+}
+
+function deleteCustomTimer(key, name) {
+  var shouldDelete = confirm("Delete custom timer: " + name + "?");
+
+  if (!shouldDelete) {
+    return;
+  }
+
+  customTimers = customTimers.filter(function(timer) {
+    return timer.key !== key;
+  });
+
+  delete timers[key];
+  delete savedSoundSettings[key];
+
+  saveCustomTimers();
+  saveSoundSettings();
+
+  buildInventory();
+  renderTimers();
+}
+
+function setupVolumeControl() {
+  var volumeControl = document.querySelector(".volume-control");
+  var volumeToggle = document.querySelector(".volume-toggle");
+  var volumeSlider = document.getElementById("volumeSlider");
+  var volumeValue = document.getElementById("volumeValue");
+  var testSoundButton = document.getElementById("testSoundButton");
+
+  volumeSlider.value = Math.round(alertVolume * 100);
+  volumeValue.textContent = volumeSlider.value + "%";
+
+  volumeToggle.addEventListener("click", function(event) {
+    event.stopPropagation();
+    volumeControl.classList.toggle("open");
+  });
+
+  volumeSlider.addEventListener("input", function() {
+    alertVolume = Number(volumeSlider.value) / 100;
+    volumeValue.textContent = volumeSlider.value + "%";
+    localStorage.setItem(VOLUME_STORAGE_KEY, alertVolume);
+  });
+
+  testSoundButton.addEventListener("click", function(event) {
+    event.stopPropagation();
+    playDoneSound(getTestSound());
+  });
+
+  document.addEventListener("click", function(event) {
+    if (!volumeControl.contains(event.target)) {
+      volumeControl.classList.remove("open");
+    }
+  });
+}
+
+function getSelectedSound(card) {
+  var soundSelect = card.querySelector(".sound-select");
+
+  if (soundSelect.value === "custom") {
+    return card.dataset.customSound || "Alert1.wav";
+  }
+
+  return soundSelect.value;
+}
+
+function getTestSound() {
+  var firstCard = document.querySelector(".item-card");
+
+  if (!firstCard) {
+    return "Alert1.wav";
+  }
+
+  return getSelectedSound(firstCard);
+}
+
+function startOrResetTimer(key, image, name, duration, sound) {
+  if (timers[key]) {
+    timers[key].time = duration;
+    timers[key].max = duration;
+    timers[key].sound = sound;
+    timers[key].finished = false;
+  } else {
+    timers[key] = {
+      key: key,
+      image: image,
+      name: name,
+      time: duration,
+      max: duration,
+      sound: sound,
+      repeat: false,
+      finished: false
+    };
+  }
+
+  renderTimers();
+}
+
+function toggleRepeat(key) {
+  if (!timers[key]) {
+    return;
+  }
+
+  timers[key].repeat = !timers[key].repeat;
+  renderTimers();
+}
+
+function cancelTimer(key) {
+  delete timers[key];
+  renderTimers();
+}
+
+function formatTime(seconds) {
+  var minutes = Math.floor(seconds / 60);
+  var remainingSeconds = seconds % 60;
+
+  return minutes + ":" + remainingSeconds.toString().padStart(2, "0");
+}
+
+function playDoneSound(soundFile) {
+  var sound = new Audio(soundFile);
+
+  sound.volume = alertVolume;
+  sound.currentTime = 0;
+
+  sound.play().catch(function(error) {
+    console.log("Sound could not play:", error);
+  });
+}
+
+function renderTimers() {
+  document.querySelectorAll(".item-card").forEach(function(card) {
+    var key = card.dataset.key;
+    var timer = timers[key];
+
+    var slot = card.querySelector(".slot");
+    var timerText = card.querySelector(".timer-under");
+    var repeatButton = card.querySelector(".repeat-btn");
+    var progressBar = card.querySelector(".mini-progress-bar");
+
+    card.classList.remove("running", "finished");
+    slot.classList.remove("active", "finished");
+    timerText.classList.remove("finished-text");
+    repeatButton.classList.remove("repeat-active");
+    progressBar.classList.remove("finished-bar");
+
+    if (!timer) {
+      timerText.textContent = "";
+      progressBar.style.width = "0%";
+      repeatButton.title = "Repeat off";
+      return;
+    }
+
+    var progressPercent = (timer.time / timer.max) * 100;
+
+    if (timer.finished) {
+      card.classList.add("finished");
+      slot.classList.add("finished");
+      timerText.classList.add("finished-text");
+      timerText.textContent = "Done";
+      progressBar.classList.add("finished-bar");
+      progressBar.style.width = "100%";
+    } else {
+      card.classList.add("running");
+      slot.classList.add("active");
+      timerText.textContent = formatTime(timer.time);
+      progressBar.style.width = progressPercent + "%";
+    }
+
+    if (timer.repeat) {
+      repeatButton.classList.add("repeat-active");
+      repeatButton.title = "Repeat on";
+    } else {
+      repeatButton.title = "Repeat off";
+    }
+  });
+}
+
+setInterval(function() {
+  Object.keys(timers).forEach(function(key) {
+    var timer = timers[key];
+
+    if (timer.time > 0) {
+      timer.time--;
+
+      if (timer.time === 0) {
+        playDoneSound(timer.sound);
+
+        if (timer.repeat) {
+          timer.time = timer.max;
+          timer.finished = false;
+        } else {
+          timer.finished = true;
+        }
+      }
+    }
+  });
+
+  renderTimers();
+}, 1000);
+
+buildInventory();
+setupVolumeControl();
+renderTimers();
+</script>
+
+</body>
+</html>
