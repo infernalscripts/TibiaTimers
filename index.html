@@ -4,375 +4,260 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Tibia Buff Timers</title>
+<meta name="theme-color" content="#141922">
+<title>Tibia Timers</title>
 
 <style>
-* {
-  box-sizing: border-box;
+:root {
+  color-scheme: dark;
+  --gold: #e9c88c;
+  --ink: #322319;
+  --paper: #ede0c4;
+  --line: #aa8552;
+  --serif: Georgia, "Times New Roman", serif;
 }
-
+* { box-sizing: border-box; }
 body {
-  background: #111;
-  color: #e0c080;
-  font-family: Verdana, sans-serif;
   margin: 0;
-}
-
-.app {
-  width: 100%;
   min-height: 100vh;
-  background: #252525;
-  border: 2px solid #252525;
-  padding: 16px;
+  background: radial-gradient(ellipse at 50% 0, #354052, #141922 65%);
+  color: var(--gold);
+  font: 15px/1.5 system-ui, sans-serif;
 }
-
-/* Volume control - top-right overlay */
-.volume-control {
-  position: fixed;
-  top: 8px;
-  right: 8px;
-  z-index: 99999;
+button, select { font: inherit; }
+button, select, input[type="range"] { cursor: pointer; }
+:focus-visible { outline: 2px solid #d68326; outline-offset: 3px; }
+.app { --content-inset: clamp(12px, 2.4vw, 24px); width: min(1120px, calc(100% - 48px)); margin: 36px auto 24px; }
+.masthead {
+  position: relative;
+  min-height: 66px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 6px var(--content-inset);
+  border: 1px solid #8e744e;
+  background: linear-gradient(180deg, #262526, #1d1c1e);
 }
-
-.volume-toggle {
-  width: 34px;
-  height: 34px;
-  background: #111;
-  color: #ffd66b;
-  border: 1px solid #555;
-  cursor: pointer;
-  font-size: 16px;
+h1, h2, .timer-name { font-family: var(--serif); }
+h1 { margin: 0; min-width: 0; }
+h1 img {
+  display: block;
+  width: min(292px, 100%);
+  height: auto;
+  /* Align the gold lettering inside the transparent shadow margin. */
+  transform: translate(-6px, 2px);
 }
-
-.volume-toggle:hover {
-  border-color: #e0c080;
+.volume-control { position: relative; z-index: 20; }
+.volume-toggle, .test-sound-btn, .add-timer-slot {
+  padding: 7px 12px;
+  border: 1px solid #a8824f;
+  border-radius: 3px;
+  background: #222b38;
+  color: #ffe2a6;
 }
-
+.volume-toggle:hover, .test-sound-btn:hover, .add-timer-slot:hover { background: #394555; }
 .volume-panel {
   display: none;
-  width: 150px;
-  padding: 8px;
-  background: #111;
-  border: 1px solid #555;
-  color: #ffd66b;
-  font-size: 11px;
   position: absolute;
-  top: 38px;
   right: 0;
+  top: calc(100% + 6px);
+  width: 185px;
+  padding: 12px;
+  border: 1px solid #a8824f;
+  background: #1c2531;
+  box-shadow: 0 8px 18px #0007;
 }
-
-.volume-control.open .volume-panel {
-  display: block;
+.volume-control.open .volume-panel { display: grid; gap: 5px; }
+.volume-panel input { width: 100%; accent-color: #e0b475; }
+#volumeValue { font-variant-numeric: tabular-nums; }
+.board {
+  border: 1px solid #a8824f;
+  border-top: 0;
+  box-shadow: 0 14px 40px #090b1166;
+  background: linear-gradient(125deg, #f3ead5, #e5d1af);
+  color: var(--ink);
 }
-
-.volume-panel label {
-  display: block;
-  margin-bottom: 5px;
-}
-
-.volume-panel input {
-  width: 100%;
-}
-
-#volumeValue {
-  display: block;
-  margin-top: 4px;
-  text-align: center;
-}
-
-.test-sound-btn {
-  width: 100%;
-  margin-top: 8px;
-  padding: 5px;
-  background: #222;
-  color: #ffd66b;
-  border: 1px solid #555;
-  cursor: pointer;
-  font-size: 11px;
-}
-
-.test-sound-btn:hover {
-  border-color: #e0c080;
-  color: #fff;
-}
-
-/* Inventory */
 .inventory-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 64px);
-  gap: 14px;
-  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  padding: var(--content-inset);
+  background: #1b2029;
 }
-
 .item-card {
-  width: 64px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32px 32px;
+  gap: 8px 6px;
+  padding: 10px;
+  background: #272d38;
+  border: 1px solid #62523f;
+  border-radius: 6px;
+  box-shadow: 0 3px 8px #11141b80;
 }
-
-.sound-select {
-  width: 64px;
-  height: 20px;
-  margin-bottom: 4px;
-  background: #111;
-  color: #ffd66b;
-  border: 1px solid #555;
-  font-size: 10px;
-  cursor: pointer;
-}
-
-.sound-select:focus {
-  outline: none;
-  border-color: #e0c080;
-}
-
-.slot-wrap {
-  position: relative;
-  width: 64px;
-  height: 64px;
-}
-
+.slot-wrap, .mini-progress { grid-column: 1 / -1; }
 .slot {
-  position: relative;
-  width: 64px;
-  height: 64px;
-  background: #050505;
-  border: 2px solid #555;
-  display: flex;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  grid-template-areas: "icon name" "time time" "state state";
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-  overflow: hidden;
-  font-size: 0;
+  gap: 6px 9px;
+  padding: 8px;
+  border: 1px solid #4a4650;
+  border-radius: 4px;
+  background: #181c24;
+  color: #ffebc6;
+  text-align: left;
 }
-
-.slot:hover {
-  border-color: #e0c080;
-}
-
-.slot:active {
-  border-color: #ffcc00;
-  transform: scale(0.96);
-}
-
+.slot:hover { border-color: #d3a565; background: #222630; }
 .slot img {
-  max-width: 48px;
-  max-height: 42px;
-  pointer-events: none;
-  display: block;
-  transform: translateY(-5px);
+  grid-area: icon;
+  width: 38px;
+  height: 38px;
+  object-fit: scale-down;
+  padding: 3px;
+  border: 1px solid #444d5a;
+  border-radius: 4px;
+  background: #303843;
+  image-rendering: pixelated;
 }
-
-.slot.active {
-  border-color: #b8943a;
+.timer-name {
+  grid-area: name;
+  font: 17px/1.1 var(--serif);
+  overflow-wrap: anywhere;
 }
-
-.slot.finished {
-  border-color: #ffcc00;
-  box-shadow: 0 0 8px #ffcc00;
-}
-
-/* Duration label on item button */
-.duration-label {
-  position: absolute;
-  bottom: 1px;
-  left: 1px;
-  right: 1px;
-  height: 14px;
-  background: rgba(0, 0, 0, 0.75);
-  color: #ffd66b;
-  font-size: 10px;
-  line-height: 14px;
-  text-align: center;
-  pointer-events: none;
-  z-index: 4;
-}
-
-/* Add custom timer card */
-.add-timer-card {
-  width: 64px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.add-timer-spacer {
-  width: 64px;
-  height: 20px;
-  margin-bottom: 4px;
-}
-
-.add-timer-slot {
-  width: 64px;
-  height: 64px;
-  background: #111;
-  border: 2px dashed #555;
-  color: #ffd66b;
-  font-size: 28px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.add-timer-slot:hover {
-  border-color: #e0c080;
-  color: #fff;
-}
-
-/* Overlay buttons */
-.control-btn {
-  position: absolute;
-  top: 2px;
-  width: 17px;
-  height: 14px;
-  border: none;
-  padding: 0;
-  margin: 0;
-  font-size: 13px;
-  line-height: 14px;
-  cursor: pointer;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.85);
-  color: #ddd;
-  z-index: 10;
-}
-
-.repeat-btn {
-  left: 2px;
-}
-
-.cancel-btn {
-  right: 2px;
-  font-size: 12px;
-}
-
-.control-btn:hover {
-  color: #fff;
-}
-
-.repeat-btn.repeat-active {
-  color: #ffcc00;
-  text-shadow: 0 0 5px #ffcc00;
-}
-
-.item-card.running .control-btn,
-.item-card.finished .control-btn {
-  display: flex;
-}
-
-/* Progress bar */
-.mini-progress {
-  width: 64px;
-  height: 4px;
-  background: #333;
-  margin-top: 4px;
-  opacity: 0;
-}
-
-.item-card.running .mini-progress,
-.item-card.finished .mini-progress {
-  opacity: 1;
-}
-
-.mini-progress-bar {
-  height: 4px;
-  width: 0%;
-  background: #e0c080;
-}
-
-.mini-progress-bar.finished-bar {
-  background: #ffcc00;
-}
-
-/* Timer text */
 .timer-under {
-  width: 64px;
-  min-height: 18px;
-  margin-top: 3px;
-  color: #ffd66b;
-  font-size: 13px;
-  font-weight: bold;
+  grid-area: time;
+  padding-top: 5px;
   text-align: center;
+  color: #f9db9d;
+  font: 750 clamp(32px, 4vw, 46px)/1.07 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.055em;
+}
+.timer-state {
+  grid-area: state;
+  text-align: center;
+  color: #c1b6a4;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.item-card.running { border-color: #83bca2; background: #23362f; }
+.slot.active .timer-under { color: #b4f7d2; }
+.slot.active .timer-state { color: #a6d9bf; }
+.item-card.finished { border-color: #dfa953; background: #473522; }
+.slot.finished .timer-under { color: #ffe2a1; }
+.slot.finished .timer-state { color: #ffd58a; }
+.sound-select, .control-btn {
+  height: 32px;
+  border: 1px solid #625744;
+  border-radius: 4px;
+  background: #1b2029;
+  color: #eed9b7;
+}
+.sound-select { width: 100%; max-width: 132px; padding: 0 6px; font-size: 12px; }
+.control-btn { visibility: hidden; padding: 0; font-size: 19px; line-height: 1; }
+.control-btn:hover { background: #464039; }
+.control-btn.repeat-active { background: #315746; color: #fff; }
+.item-card.running .control-btn, .item-card.finished .control-btn { visibility: visible; }
+.mini-progress { height: 4px; background: #181c24; overflow: hidden; border-radius: 2px; }
+.mini-progress-bar { height: 100%; width: 0; background: #9cdeb9; }
+.mini-progress-bar.finished-bar { background: #efbd69; }
+@media (max-width: 560px) {
+  .app { --content-inset: clamp(12px, 2.4vw, 24px); width: calc(100% - 20px); margin-top: 10px; }
+}
+@media (max-width: 520px) {
+  .masthead { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-block: 10px; }
+  .masthead h1 img { width: min(235px, 100%); transform: translate(-5px, 2px); }
+  .masthead .banner-actions { justify-content: flex-start; }
 }
 
-.timer-under.finished-text {
-  color: #ffcc00;
+.banner-actions { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.theme-toggle {
+  padding: 7px 12px;
+  border: 1px solid #8490a2;
+  border-radius: 3px;
+  background: #242e3e;
+  color: #e8edf5;
 }
-
-/* Mobile */
-@media (max-width: 600px) {
-  .app {
-    padding: 10px;
-  }
-
-  .inventory-grid {
-    grid-template-columns: repeat(auto-fill, 58px);
-    gap: 10px;
-  }
-
-  .item-card,
-  .slot-wrap,
-  .slot,
-  .timer-under,
-  .mini-progress,
-  .sound-select,
-  .add-timer-card,
-  .add-timer-spacer,
-  .add-timer-slot {
-    width: 58px;
-  }
-
-  .slot-wrap,
-  .slot,
-  .add-timer-slot {
-    height: 58px;
-  }
-
-  .slot img {
-    max-width: 44px;
-    max-height: 38px;
-    transform: translateY(-4px);
-  }
-
-  .timer-under {
-    font-size: 13px;
-  }
-
-  .sound-select {
-    font-size: 9px;
-  }
-
-  .duration-label {
-    font-size: 9px;
-    height: 13px;
-    line-height: 13px;
-  }
+.theme-toggle:hover { background: #394555; }
+.banner-actions > button, .volume-toggle {
+  min-height: 32px;
+  padding: 4px 9px;
+  font-size: 13px;
+  white-space: nowrap;
 }
+:root[data-theme="light"] .masthead { background: #f2e7d4; border-color: #b7a38a; }
+:root[data-theme="light"] .masthead .banner-actions button {
+  background: #fffbf2;
+  color: #433529;
+  border-color: #b7a38a;
+}
+:root[data-theme="light"] .masthead .banner-actions button:hover { background: #eee0c8; }
+:root[data-theme="light"] .volume-panel { background: #faf2e2; color: #433529; border-color: #b7a38a; }
+:root[data-theme="light"] .board { border-color: #b7a38a; }
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="light"] body { background: #eee9df; }
+:root[data-theme="light"] .inventory-grid { background: #ebe4d7; }
+:root[data-theme="light"] .item-card { background: #faf6ef; border-color: #cabbab; }
+:root[data-theme="light"] .slot { background: #fff; border-color: #ccd3db; color: #242d37; }
+:root[data-theme="light"] .slot:hover { background: #f0f3f6; border-color: #8c7657; }
+:root[data-theme="light"] .slot img { background: #e1e6eb; border-color: #bac4ce; }
+:root[data-theme="light"] .timer-under { color: #2a3340; }
+:root[data-theme="light"] .timer-state { color: #505d6e; }
+:root[data-theme="light"] .item-card.running { background: #dfefe6; border-color: #56876f; }
+:root[data-theme="light"] .slot.active .timer-under,
+:root[data-theme="light"] .slot.active .timer-state { color: #1d6449; }
+:root[data-theme="light"] .item-card.finished { background: #fff0d6; border-color: #a9712e; }
+:root[data-theme="light"] .slot.finished .timer-under,
+:root[data-theme="light"] .slot.finished .timer-state { color: #794713; }
+:root[data-theme="light"] .sound-select,
+:root[data-theme="light"] .control-btn { background: #fff; color: #2b3541; border-color: #aab4bf; }
+:root[data-theme="light"] .control-btn:hover { background: #e6ecf2; }
+:root[data-theme="light"] .control-btn.repeat-active { background: #315746; color: #fff; }
+:root[data-theme="light"] .mini-progress { background: #d3dae2; }
+:root[data-theme="light"] .mini-progress-bar { background: #427f60; }
+:root[data-theme="light"] .mini-progress-bar.finished-bar { background: #a9712e; }
 </style>
+<script>
+try {
+  document.documentElement.dataset.theme = localStorage.getItem("tibiaTimerTheme") === "light"
+    ? "light"
+    : "dark";
+} catch (error) {
+  document.documentElement.dataset.theme = "dark";
+}
+</script>
 </head>
 
 <body>
 
-<div class="volume-control">
-  <button class="volume-toggle" type="button" title="Volume">🔊</button>
-
-  <div class="volume-panel">
-    <label for="volumeSlider">Volume</label>
-    <input id="volumeSlider" type="range" min="0" max="100" value="100">
-    <span id="volumeValue">100%</span>
-
-    <button id="testSoundButton" type="button" class="test-sound-btn">
-      Test sound
-    </button>
+<main class="app">
+<header class="masthead">
+  <h1><img src="tibia-timers-title.webp" alt="Tibia Timers" width="885" height="152"></h1>
+  <div class="banner-actions">
+    <button class="add-timer-slot" id="addTimerButton" type="button">+ Add timer</button>
+    <button class="theme-toggle" id="themeToggle" type="button">Light mode</button>
+    <div class="volume-control">
+      <button class="volume-toggle" type="button" aria-expanded="false">Sound</button>
+      <div class="volume-panel">
+        <label for="volumeSlider">Volume</label>
+        <input id="volumeSlider" type="range" min="0" max="100" value="100">
+        <span id="volumeValue">100%</span>
+        <button id="testSoundButton" type="button" class="test-sound-btn">Test sound</button>
+      </div>
+    </div>
   </div>
-</div>
-
-<div class="app">
+</header>
+<section class="board" aria-label="Timers">
   <div class="inventory-grid" id="inventoryGrid"></div>
-</div>
+</section>
+</main>
 
 <script>
 var DEFAULT_ITEMS = [
@@ -517,8 +402,6 @@ function buildInventory() {
   var inventoryGrid = document.getElementById("inventoryGrid");
   inventoryGrid.innerHTML = "";
 
-  buildAddTimerButton(inventoryGrid);
-
   ITEMS.forEach(function(item) {
     var card = document.createElement("div");
     card.className = "item-card";
@@ -530,6 +413,7 @@ function buildInventory() {
 
     var select = document.createElement("select");
     select.className = "sound-select";
+    select.setAttribute("aria-label", item.name + " alert sound");
 
     ALERTS.forEach(function(alertItem) {
       var option = document.createElement("option");
@@ -580,17 +464,18 @@ function buildInventory() {
 
     var img = document.createElement("img");
     img.src = item.image;
-    img.alt = item.name;
+    img.alt = "";
+    var nameLabel = document.createElement("span");
+    nameLabel.className = "timer-name";
+    nameLabel.textContent = item.name;
 
-    var durationLabel = document.createElement("span");
-    durationLabel.className = "duration-label";
-    durationLabel.textContent = formatDurationLabel(item.duration);
+    var countdown = document.createElement("span");
+    countdown.className = "timer-under";
+    var state = document.createElement("span");
+    state.className = "timer-state";
 
-    slot.appendChild(img);
-    slot.appendChild(durationLabel);
+    slot.append(img, nameLabel, countdown, state);
 
-    slotWrap.appendChild(repeatButton);
-    slotWrap.appendChild(cancelButton);
     slotWrap.appendChild(slot);
 
     var progress = document.createElement("div");
@@ -601,39 +486,12 @@ function buildInventory() {
 
     progress.appendChild(progressBar);
 
-    var timerUnder = document.createElement("div");
-    timerUnder.className = "timer-under";
-
-    card.appendChild(select);
-    card.appendChild(slotWrap);
-    card.appendChild(progress);
-    card.appendChild(timerUnder);
+    card.append(slotWrap, select, repeatButton, cancelButton, progress);
 
     inventoryGrid.appendChild(card);
 
     setupCardEvents(card, item);
   });
-}
-
-function buildAddTimerButton(inventoryGrid) {
-  var addCard = document.createElement("div");
-  addCard.className = "add-timer-card";
-
-  var spacer = document.createElement("div");
-  spacer.className = "add-timer-spacer";
-
-  var addButton = document.createElement("button");
-  addButton.className = "add-timer-slot";
-  addButton.type = "button";
-  addButton.title = "Add custom timer";
-  addButton.textContent = "+";
-
-  addButton.addEventListener("click", createCustomTimer);
-
-  addCard.appendChild(spacer);
-  addCard.appendChild(addButton);
-
-  inventoryGrid.appendChild(addCard);
 }
 
 function setupCardEvents(card, item) {
@@ -818,7 +676,7 @@ function setupVolumeControl() {
 
   volumeToggle.addEventListener("click", function(event) {
     event.stopPropagation();
-    volumeControl.classList.toggle("open");
+    volumeToggle.setAttribute("aria-expanded", volumeControl.classList.toggle("open"));
   });
 
   volumeSlider.addEventListener("input", function() {
@@ -835,6 +693,7 @@ function setupVolumeControl() {
   document.addEventListener("click", function(event) {
     if (!volumeControl.contains(event.target)) {
       volumeControl.classList.remove("open");
+      volumeToggle.setAttribute("aria-expanded", "false");
     }
   });
 }
@@ -899,7 +758,12 @@ function formatTime(seconds) {
   var minutes = Math.floor(seconds / 60);
   var remainingSeconds = seconds % 60;
 
-  return minutes + ":" + remainingSeconds.toString().padStart(2, "0");
+  var secondsLabel = remainingSeconds.toString().padStart(2, "0");
+  if (minutes >= 60) {
+    var hours = Math.floor(minutes / 60);
+    return hours + ":" + (minutes % 60).toString().padStart(2, "0") + ":" + secondsLabel;
+  }
+  return minutes + ":" + secondsLabel;
 }
 
 function playDoneSound(soundFile) {
@@ -925,12 +789,13 @@ function renderTimers() {
 
     card.classList.remove("running", "finished");
     slot.classList.remove("active", "finished");
-    timerText.classList.remove("finished-text");
+    var state = card.querySelector(".timer-state");
     repeatButton.classList.remove("repeat-active");
     progressBar.classList.remove("finished-bar");
 
     if (!timer) {
-      timerText.textContent = "";
+      timerText.textContent = formatTime(Number(card.dataset.duration));
+      state.textContent = "Click to start";
       progressBar.style.width = "0%";
       repeatButton.title = "Repeat off";
       return;
@@ -941,14 +806,15 @@ function renderTimers() {
     if (timer.finished) {
       card.classList.add("finished");
       slot.classList.add("finished");
-      timerText.classList.add("finished-text");
-      timerText.textContent = "Done";
+      timerText.textContent = formatTime(0);
+      state.textContent = "Done · click to restart";
       progressBar.classList.add("finished-bar");
       progressBar.style.width = "100%";
     } else {
       card.classList.add("running");
       slot.classList.add("active");
       timerText.textContent = formatTime(timer.time);
+      state.textContent = "Running";
       progressBar.style.width = progressPercent + "%";
     }
 
@@ -984,6 +850,23 @@ setInterval(function() {
   renderTimers();
 }, 1000);
 
+var themeToggle = document.getElementById("themeToggle");
+function updateThemeLabel() {
+  themeToggle.textContent = document.documentElement.dataset.theme === "light" ? "Dark mode" : "Light mode";
+}
+themeToggle.addEventListener("click", function() {
+  var root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
+  updateThemeLabel();
+  try {
+    localStorage.setItem("tibiaTimerTheme", root.dataset.theme);
+  } catch (error) {
+    // The theme can still be switched for the current page.
+  }
+});
+updateThemeLabel();
+
+document.getElementById("addTimerButton").addEventListener("click", createCustomTimer);
 buildInventory();
 setupVolumeControl();
 renderTimers();
