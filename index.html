@@ -88,6 +88,9 @@ h2 { margin:0; font:600 23px/1.1 Georgia,serif; }
 .mini-progress-bar.finished-bar { background:var(--gold); }
 .session { background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:15px; }
 .session h2 { font-size:19px; }
+#huntPauseToggle { align-self:flex-start; justify-self:start; margin-top:5px; min-height:28px; padding:3px 8px; font-size:11px; }
+#huntPauseToggle[data-paused="true"] { color:var(--gold); border-color:var(--gold); }
+@media (max-width:820px) { #huntPauseToggle { grid-column:2; grid-row:3; } }
 .session dl { margin:0; }
 .session dl div { display:flex; justify-content:space-between; gap:10px; margin-top:9px; color:var(--muted); }
 .session dd { margin:0; color:var(--text); font-weight:700; font-variant-numeric:tabular-nums; }
@@ -95,7 +98,7 @@ h2 { margin:0; font:600 23px/1.1 Georgia,serif; }
 .next-alert h3 { margin:0 0 4px; font-size:12px; color:var(--muted); }
 #nextName { display:block; overflow-wrap:anywhere; }
 #nextTime { display:block; color:var(--green); font-size:28px; font-weight:750; line-height:1.12; }
-#timerEmpty { padding:18px; margin:0; border:1px dashed var(--line); border-radius:7px; color:var(--muted); }
+#timerEmpty,#loadoutTimersEmpty { padding:18px; margin:0; border:1px dashed var(--line); border-radius:7px; color:var(--muted); }
 @media (max-width:820px) {
   .workspace { grid-template-columns:minmax(0,1fr); gap:12px; }
   .session { grid-row:1; display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
@@ -325,6 +328,8 @@ h2 { margin:0; font:600 23px/1.1 Georgia,serif; }
 .timer-options > summary:hover { background:var(--tile); color:var(--text); border-color:var(--line); }
 .timer-card-options-panel { position:absolute; right:0; top:calc(100% + 4px); width:min(170px, calc(100vw - 32px)); z-index:4; display:grid; gap:4px; padding:8px; color:var(--muted); background:var(--surface); border:1px solid var(--line); border-radius:6px; box-shadow:0 8px 16px #0005; font-size:11px; }
 .timer-card-options-panel select { width:100%; max-width:none; min-height:28px; }
+.timer-repeat-menu,.timer-repeat-menu label { display:grid; gap:4px; }
+.timer-repeat-menu input { box-sizing:border-box; width:100%; min-height:28px; font:inherit; background:var(--tile); color:var(--text); border:1px solid var(--line); border-radius:5px; padding:4px; }
 .timer-card-options-panel .timer-edit-row { margin-top:2px; }
 .item-card:has(.timer-options[open]) { z-index:3; }
 .hunt-compact .side-rail { display:contents; }
@@ -399,6 +404,10 @@ h2 { margin:0; font:600 23px/1.1 Georgia,serif; }
   .hunt-compact .timer-name { font-size:14px; }
 }
 
+#huntLoadoutTimerEditor { margin:0; min-width:0; }
+#huntLoadoutMembers { display:grid; overflow:auto; max-height:190px; gap:4px; }
+#huntLoadoutTimerEditor label { display:flex; align-items:start; gap:6px; }
+#huntLoadoutTimerEditor input[type="checkbox"] { width:auto; min-width:0; flex:none; }
 .loadout-rename { display:grid; gap:7px; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--tile); }
 
 .timer-dialog.preset-picker { width:min(490px,calc(100% - 24px)); }
@@ -441,6 +450,10 @@ h2 { margin:0; font:600 23px/1.1 Georgia,serif; }
 .boss-rotation-row .daily-row-info a { font-weight:700; font-size:12px; }
 .boss-rotation-row[data-state="0"] .daily-row-info span { color:var(--gold); }
 .boss-rotation-actions { flex:none; }
+.boss-rotation-row .boss-rotation-actions button { padding-inline:5px; }
+.boss-rotation-row .boss-backdate { min-width:28px; }
+#bossBackdateMinutes { width:min(150px,100%); min-height:34px; padding:5px 8px; border:1px solid var(--line); border-radius:5px; background:var(--tile); color:var(--text); font:inherit; }
+#bossBackdateStatus { color:var(--gold); }
 
 
 #compactFloatStatus:not(:empty) { display:block; font-size:11px; color:var(--gold); padding:3px 4px; max-width:32ch; }
@@ -614,6 +627,79 @@ body.timer-window { margin:0; min-height:100vh; box-sizing:border-box; }
   .app:not(.hunt-compact) .board[data-display="list"] .slot { padding-right:89px; }
 }
 
+#timerGroupsDialog .timer-dialog-body { display:grid; gap:10px; padding:14px; }
+#timerGroupsDialog .group-list,#timerGroupsDialog form { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+#timerGroupsDialog .group-row { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:6px; border:1px solid var(--line); border-radius:6px; }
+#timerGroupsDialog .group-row strong { min-width:0; overflow-wrap:anywhere; }
+#timerGroupsDialog fieldset { margin:0; min-width:0; border:1px solid var(--line); border-radius:6px; }
+#timerGroupsItems { display:grid; gap:5px; max-height:34vh; overflow:auto; }
+#timerGroupsItems label { display:flex; gap:6px; align-items:flex-start; overflow-wrap:anywhere; }
+#timerGroupsName { width:100%; border:1px solid var(--line); border-radius:5px; background:var(--tile); color:var(--text); padding:6px; min-height:34px; }
+#timerGroupsOpen { min-height:32px; padding:4px 8px; }
+#timerGroupsStatus { min-height:1em; color:var(--gold); margin:0; }
+.group-status-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+#timerGroupsUndo { color:var(--green); }
+.tibiatimers-build { margin:8px 0 0; color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; }
+.dashboard-settings .popout-setting {
+  display:flex; align-items:center; gap:7px; padding:8px 0 0; margin-top:8px;
+  border-top:1px solid var(--line); font-size:12px; color:var(--text); cursor:pointer;
+}
+.popout-setting input { margin:0; accent-color:var(--green); }
+.timer-window-row[data-state="warning"] { --float-progress-fill:#986522; background-color:#352916; }
+.timer-window-row[data-state="warning"] .timer-window-time { color:#ffd27c; }
+:root[data-theme="light"] .timer-window-row[data-state="warning"] { --float-progress-fill:#eac277; background-color:#fff0cc; }
+:root[data-theme="light"] .timer-window-row[data-state="warning"] .timer-window-time { color:#794900; }
+.timer-window-row {
+  --popout-alert-color:255,204,120;
+  box-shadow:inset 0 0 0 2px rgba(var(--popout-alert-color),var(--popout-alert-strength,0));
+}
+:root[data-theme="light"] .timer-window-row { --popout-alert-color:156,87,0; }
+.boss-ready-filter { display:flex; align-items:center; gap:6px; min-height:28px; font-size:12px; cursor:pointer; }
+.boss-ready-filter input { min-height:0; margin:0; accent-color:var(--green); }
+#quickFindDialog { width:min(440px,calc(100vw - 24px)); }
+#quickFindDialog .quick-find-body { display:grid; gap:9px; padding:14px; }
+#quickFindInput { width:100%; min-width:0; min-height:36px; border:1px solid var(--line); border-radius:6px; background:var(--tile); color:var(--text); padding:6px 9px; font:inherit; }
+#quickFindResults { display:grid; gap:4px; max-height:min(45vh,340px); overflow:auto; list-style:none; margin:0; padding:2px; }
+#quickFindResults li { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 9px; border-radius:5px; border:1px solid transparent; cursor:pointer; overflow-wrap:anywhere; }
+#quickFindResults li:is([aria-selected="true"],:hover) { background:var(--tile); border-color:var(--gold); }
+#quickFindResults small,#quickFindCount { color:var(--muted); font-size:11px; }
+#quickFindCount { margin:0; }
+.quick-find-highlight { outline:2px solid var(--gold); outline-offset:2px; }
+#bossSingleBoardView,#bossAllBoardsView { display:grid; gap:9px; min-width:0; }
+#bossAllBoardsToggle { width:max-content; max-width:100%; }
+#bossAllBoardGroups { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:7px; }
+.boss-overview-board { display:grid; gap:6px; min-width:0; align-content:start; padding:7px; border:1px solid var(--line); border-radius:6px; background:var(--tile); }
+.boss-overview-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px; }
+.boss-overview-heading h3 { margin:0; font-size:13px; overflow-wrap:anywhere; }
+.boss-overview-heading button { min-height:27px; padding:3px 6px; font-size:11px; }
+.boss-overview-list { margin:0; padding:0 0 0 17px; font-size:12px; overflow-wrap:anywhere; }
+.boss-overview-list li + li { margin-top:3px; }
+.daily-body .boss-overview-count { color:var(--green); }
+.boss-overview-count[data-empty="true"] { color:var(--muted); }
+#exactTimerInput {
+  width:min(180px,100%); min-height:34px; padding:5px 8px; border:1px solid var(--line); border-radius:5px;
+  background:var(--tile); color:var(--text); font:inherit; font-variant-numeric:tabular-nums;
+}
+#exactTimerStatus { color:var(--gold); }
+.timer-card-options-panel .timer-exact-btn { min-height:28px; padding:4px 5px; font-size:11px; }
+
+.alert-snooze { flex:0 0 auto; font-size:11px; }
+.alert-snooze[open] { flex:0 0 100%; }
+.alert-snooze summary { display:inline-flex; padding:2px 6px; margin:0; color:var(--muted); font-weight:normal; }
+.alert-snooze summary::before { content:none; }
+.alert-snooze button { min-height:28px; padding:2px 7px; }
+#alertSnoozeStatus { color:var(--muted); margin:0; }
+
+.boss-note-meta { display:flex; flex-wrap:wrap; align-items:center; gap:3px 4px; min-width:0; }
+.boss-note-meta .boss-note-button { min-width:24px; min-height:24px; padding:0 3px; color:var(--muted); line-height:1; font-size:14px; }
+.boss-note-meta .boss-note-button[data-has-note] { color:var(--gold); }
+.boss-rotation-row .boss-note-preview { color:var(--muted); font-size:11px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#bossNoteText { width:100%; min-height:92px; resize:vertical; padding:7px; color:var(--text); background:var(--tile); border:1px solid var(--line); border-radius:5px; font:inherit; }
+#bossNoteStatus { color:var(--gold); }
+@media (pointer:coarse) { .boss-note-meta .boss-note-button { min-width:31px; min-height:31px; } }
+#startHuntButton { color:var(--green); border-color:var(--green); }
+#huntStartGroupField { display:grid; gap:4px; min-width:0; }
+#huntStartGroup { max-width:100%; min-width:0; }
 </style>
 <script>
 try {
@@ -635,6 +721,7 @@ try {
     <span id="huntLoadoutAnnouncement" class="loadout-announcement" role="status"></span>
     <label class="timer-board-picker">Board <select id="timerBoardPicker" aria-label="Timer board"></select></label>
     <select id="huntLoadoutQuick" class="hunt-loadout-quick" aria-label="Apply Hunt loadout" hidden></select>
+    <button id="startHuntButton" type="button" hidden>Start hunt</button>
     <button class="add-timer-slot" id="addTimerButton" type="button">+ Add timer</button>
     <button type="button" id="compactHuntButton" aria-pressed="false">Compact</button>
     <button type="button" id="compactFloatButton" aria-pressed="false">Pop out</button>
@@ -642,7 +729,7 @@ try {
     <details class="dashboard-settings">
       <summary>Settings</summary>
       <div class="dashboard-settings-panel">
-        <div class="dashboard-settings-actions"><button class="theme-toggle" id="themeToggle" type="button">Light mode</button><button type="button" id="backupButton">Backup</button><button type="button" id="huntLoadoutsButton">Loadouts</button><button type="button" id="editDashboardLayout">Arrange dashboard</button></div>
+        <div class="dashboard-settings-actions"><button class="theme-toggle" id="themeToggle" type="button">Light mode</button><button type="button" id="backupButton">Backup</button><button type="button" id="huntLoadoutsButton">Loadouts</button><button type="button" id="editDashboardLayout">Arrange dashboard</button><button type="button" id="quickFindOpen" aria-keyshortcuts="Control+k Meta+k">Quick find</button></div>
         <div class="volume-control">
       <button class="volume-toggle" type="button" aria-expanded="false">Sound</button>
       <div class="volume-panel">
@@ -652,14 +739,37 @@ try {
         <button id="testSoundButton" type="button" class="test-sound-btn">Test sound</button>
       </div>
     </div>
+    <label class="popout-setting" title="Hide idle and finished pins in the pop-out. Paused timers still show.">
+      <input id="popoutRunningOnly" type="checkbox"> Pop-out: Running only
+    </label>
+    <p class="tibiatimers-build">Build 2026.12.05.10</p>
       </div>
     </details>
   </div>
 </header>
+<dialog class="timer-dialog" id="exactTimerDialog" aria-labelledby="exactTimerTitle">
+  <form id="exactTimerForm">
+    <h2 id="exactTimerTitle">Set time left</h2>
+    <p id="exactTimerInfo"></p>
+    <label for="exactTimerInput">Time left</label>
+    <input id="exactTimerInput" type="text" maxlength="24" autocomplete="off" placeholder="12:30" required autofocus aria-describedby="exactTimerInfo exactTimerStatus">
+    <p id="exactTimerStatus" role="status" aria-atomic="true" hidden></p>
+    <div class="dialog-actions"><button type="submit" id="exactTimerSave">Set time</button><button type="button" id="exactTimerCancel">Cancel</button></div>
+  </form>
+</dialog>
+<dialog class="timer-dialog" id="quickFindDialog" aria-labelledby="quickFindTitle">
+  <div class="quick-find-body">
+    <h2 id="quickFindTitle">Quick find</h2>
+    <input id="quickFindInput" type="search" role="combobox" aria-label="Find a timer or tracked boss" aria-autocomplete="list" aria-expanded="false" aria-controls="quickFindResults" aria-describedby="quickFindCount" placeholder="Find a timer or tracked boss…" autocomplete="off" autofocus>
+    <p id="quickFindCount" role="status" aria-atomic="true"></p>
+    <ul id="quickFindResults" role="listbox" aria-label="Dashboard results"></ul>
+    <div class="dialog-actions"><button type="button" id="quickFindClose">Close</button></div>
+  </div>
+</dialog>
 <dialog class="timer-dialog backup-dialog" id="backupDialog" aria-labelledby="backupTitle">
   <form method="dialog">
     <h2 id="backupTitle">Backup</h2>
-    <p>Move your timer presets, per-timer sounds, theme, server-save warning, Hunt loadouts, pins, early warnings, and character dailies between browsers. No account needed. The backup contains media links, not the sound or image files.</p>
+    <p>Move your timer presets, per-timer sounds, theme, server-save warning, Hunt loadouts and their timer order, timer groups, repeat modes, pins, early warnings, character dailies, and boss rotations between browsers. Full backups include recorded kill times and private boss notes. Media links are included, not the sound or image files.</p>
     <div class="backup-section">
       <button type="button" id="backupDownload">Download backup</button>
     </div>
@@ -687,12 +797,25 @@ try {
     </div>
     <div class="loadout-section" id="huntLoadoutManage" hidden>
       <label for="huntLoadoutEdit">Saved loadout <select id="huntLoadoutEdit"></select></label>
+      <div id="huntStartGroupField"><label for="huntStartGroup">Start hunt group</label><select id="huntStartGroup"></select></div>
       <div class="dialog-actions">
         <button type="button" id="huntLoadoutApply">Apply</button>
         <button type="button" id="huntLoadoutRename">Rename</button>
+        <button type="button" id="huntLoadoutDuplicate">Duplicate…</button>
+        <button type="button" id="huntLoadoutEditTimers" aria-controls="huntLoadoutTimerEditor" aria-expanded="false">Edit timers</button>
         <button type="button" id="huntLoadoutUpdate">Update from current setup</button>
         <button type="button" id="huntLoadoutDelete">Delete</button>
       </div>
+      <fieldset class="loadout-rename" id="huntLoadoutTimerEditor" hidden>
+        <legend>Timers in this loadout</legend>
+        <label><input id="huntLoadoutAllMembers" type="checkbox"> Include all timers, including ones added later</label>
+        <div id="huntLoadoutMembers"></div>
+        <p>This controls the Loadout only filter. Pins and running timers are unchanged.</p>
+        <div class="dialog-actions">
+          <button type="button" class="add-timer-slot" id="huntLoadoutTimersSave">Save timers</button>
+          <button type="button" id="huntLoadoutTimersCancel">Cancel timer editing</button>
+        </div>
+      </fieldset>
       <div class="loadout-rename" id="huntLoadoutRenameEditor" hidden>
         <label for="huntLoadoutRenameName">New name
           <input id="huntLoadoutRenameName" type="text" maxlength="40" autocomplete="off">
@@ -709,7 +832,7 @@ try {
         <button type="button" id="huntLoadoutImport">Import loadout</button>
       </div>
       <input id="huntLoadoutImportFile" type="file" accept=".json,application/json" hidden>
-      <p>Shared files include the loadout name, library pins, early warnings, and built-in sounds. Custom timers, custom audio, characters, and countdowns stay private.</p>
+      <p>Shared files include the loadout name, library pins, early warnings, and built-in sounds. Timer membership, linked timer groups, custom timers, custom audio, characters, and countdowns stay private.</p>
     </div>
     <p class="loadout-status" id="huntLoadoutStatus" role="status" hidden></p>
     <div class="dialog-actions"><button autofocus>Close</button></div>
@@ -774,6 +897,39 @@ try {
     <div class="preset-footer"><button id="openCustomTimer" type="button">Custom timer</button><button id="closeTimerPicker" type="button">Done</button></div>
   </div>
 </dialog>
+<dialog id="bossNoteDialog" class="timer-dialog" aria-labelledby="bossNoteTitle">
+  <form id="bossNoteForm">
+    <h2 id="bossNoteTitle">Boss note</h2>
+    <p id="bossNoteContext"></p>
+    <label for="bossNoteText">Note</label>
+    <textarea id="bossNoteText" rows="3" maxlength="240" autofocus aria-describedby="bossNoteHelp bossNoteStatus"></textarea>
+    <p id="bossNoteHelp">Saved on this character in this browser and included in full backups. Save a blank note to clear it.</p>
+    <p id="bossNoteStatus" role="status" aria-atomic="true" hidden></p>
+    <div class="dialog-actions"><button type="submit">Save note</button><button type="button" id="bossNoteCancel">Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="bossBackdateDialog" class="timer-dialog" aria-labelledby="bossBackdateTitle">
+  <form id="bossBackdateForm">
+    <h2 id="bossBackdateTitle">Log an earlier kill</h2>
+    <p id="bossBackdateInfo"></p>
+    <label for="bossBackdateMinutes">Minutes ago</label>
+    <input id="bossBackdateMinutes" type="number" min="1" max="525600" step="1" inputmode="numeric" required autofocus aria-describedby="bossBackdateInfo bossBackdateStatus">
+    <p id="bossBackdateStatus" role="status" aria-atomic="true" hidden></p>
+    <div class="dialog-actions"><button type="submit">Save</button><button type="button" id="bossBackdateCancel">Cancel</button></div>
+  </form>
+</dialog>
+<dialog id="bossCopyDialog" class="timer-dialog" aria-labelledby="bossCopyTitle">
+  <form id="bossCopyForm">
+    <h2 id="bossCopyTitle">Copy boss list</h2>
+    <p id="bossCopySource"></p>
+    <label for="bossCopyTarget">Target character</label>
+    <select id="bossCopyTarget" required autofocus aria-describedby="bossCopyPreview"></select>
+    <p id="bossCopyPreview" role="status" aria-atomic="true">Choose a character to preview the copy.</p>
+    <p>Only new bosses are added. Kill logs and cooldowns are not copied or overwritten.</p>
+    <p id="bossCopyStatus" role="alert" hidden></p>
+    <div class="dialog-actions"><button type="submit" id="bossCopySubmit" disabled>Copy missing bosses</button><button type="button" id="bossCopyCancel">Cancel</button></div>
+  </form>
+</dialog>
 <dialog id="bossPicker" class="timer-dialog preset-picker" aria-labelledby="bossPickerTitle">
   <div class="preset-picker-body">
     <h2 id="bossPickerTitle">Choose bosses</h2>
@@ -805,6 +961,7 @@ try {
     <div class="board-toolbar">
       <h2 id="timers-title">Timers</h2>
       <div class="board-toolbar-actions">
+        <button id="timerGroupsOpen" type="button">Timer groups</button>
       <div class="display-switch" role="group" aria-label="Timers display">
    <button type="button" value="cards" data-panel-mode="timers" aria-pressed="true">Cards</button>
    <button type="button" value="list" data-panel-mode="timers" aria-pressed="false">List</button>
@@ -812,12 +969,14 @@ try {
       <div class="filter" role="group" aria-label="Filter timers">
         <button id="allTimers" type="button" aria-pressed="true">All</button>
         <button id="runningTimers" type="button" aria-pressed="false">Running</button>
+        <button id="loadoutOnlyTimers" type="button" aria-pressed="false" disabled>Loadout only</button>
       </div>
       </div>
     </div>
     <div class="inventory-grid" id="inventoryGrid"></div>
     <p id="presetBoardEmpty" hidden>No timers yet. Open <strong>Add timer</strong> to pick the presets you want or create one.</p>
     <p id="timerEmpty" hidden>No timers running. Switch to All to start one.</p>
+    <p id="loadoutTimersEmpty" hidden>No installed timers in this loadout. Edit its timers in Settings → Loadouts, or switch to All.</p>
     <p id="compactTimerEmpty" hidden>No pins on this board. Exit Compact and star the timers you want here.</p>
   </section>
   <div class="side-rail">
@@ -827,6 +986,8 @@ try {
       <div><dt>Running</dt><dd id="runningCount">0</dd></div>
       <div><dt>Finished</dt><dd id="finishedCount">0</dd></div>
     </dl>
+    <button id="huntPauseToggle" type="button" disabled title="Pause running timers on this board">Pause hunt</button>
+    <span id="huntPauseStatus" class="timer-undo-live" role="status" aria-atomic="true"></span>
     <div class="next-alert">
       <h3>Next alert</h3>
       <span id="nextName">No timers running</span>
@@ -907,13 +1068,21 @@ try {
 <details class="daily-panel" id="bossRotationPanel">
   <summary>Boss rotation <span id="bossRotationSummary"></span></summary>
   <div class="daily-body">
+    <label class="boss-ready-filter" id="bossAllBoardsToggle"><input id="bossAllBoards" type="checkbox" autocomplete="off" aria-controls="bossAllBoardsView bossSingleBoardView"> All characters</label>
+    <div id="bossAllBoardsView" hidden>
+      <p id="bossAllBoardsMessage">Ready here means no active cooldown is recorded.</p>
+      <div id="bossAllBoardGroups"></div>
+    </div>
+    <div id="bossSingleBoardView">
     <p id="bossRotationBoard"></p>
     <div class="dashboard-section-controls"><button id="bossPickerOpen" type="button">Choose bosses</button>
+      <button id="bossCopyOpen" type="button">Copy boss list</button>
       <div class="display-switch" role="group" aria-label="Boss rotation display">
    <button type="button" value="cards" data-panel-mode="bosses" aria-pressed="false">Cards</button>
    <button type="button" value="list" data-panel-mode="bosses" aria-pressed="true">List</button>
  </div>
     </div>
+    <label class="boss-ready-filter" title="Show bosses with a known cooldown and no active countdown"><input id="bossReadyOnly" type="checkbox" autocomplete="off"> Ready only</label>
     <p id="bossRotationEmpty">No bosses selected for this board.</p>
     <div id="bossOtherBoards" hidden>
       <p>Tracked bosses on other boards:</p>
@@ -921,6 +1090,7 @@ try {
     </div>
     <ul class="daily-list boss-rotation-list" id="bossRotationList" aria-label="Tracked boss rotation" hidden></ul>
     <p class="daily-storage-message" id="bossRotationStatus" role="status" hidden></p>
+    </div>
     <p>Cooldowns are manual reminders, not live availability. A <a href="https://www.tibia.com/news/?id=6733&amp;subtopic=newsarchive" target="_blank" rel="noopener noreferrer">boosted boss reset</a> can make a boss available early.</p>
   </div>
 </details>
@@ -930,6 +1100,7 @@ try {
   <div class="daily-body recent-alerts-body">
     <p id="recentAlertsEmpty">No timer alerts yet.</p>
     <ol class="recent-alerts-list" aria-label="Recent timer alerts" id="recentAlertsList" hidden></ol>
+    <p id="alertSnoozeStatus" role="status" hidden></p>
   </div>
 </details>
     </div>
@@ -938,6 +1109,21 @@ try {
 <div id="timerUndo" class="timer-undo" hidden><span id="timerUndoMessage"></span><button type="button" id="timerUndoButton" aria-describedby="timerUndoMessage">Undo</button></div>
 <div id="timerUndoLive" class="timer-undo-live" role="status" aria-atomic="true"></div>
 <div id="familiarPairAnnouncement" class="timer-undo-live" role="status" aria-atomic="true"></div>
+<dialog id="timerGroupsDialog" class="timer-dialog" aria-labelledby="timerGroupsTitle">
+ <div class="timer-dialog-body">
+ <h2 id="timerGroupsTitle">Timer groups</h2>
+ <p>Start several timers together on this board. Running and paused timers are left alone.</p>
+ <ul id="timerGroupsList" class="group-list"></ul>
+ <div class="group-status-actions"><p id="timerGroupsStatus" role="status" aria-atomic="true"></p>
+ <button id="timerGroupsUndo" type="button" hidden>Undo group start</button></div>
+ <form id="timerGroupsForm" hidden>
+ <label for="timerGroupsName">Group name</label><input id="timerGroupsName" type="text" maxlength="50" required autocomplete="off">
+ <fieldset><legend>Timers in this group</legend><div id="timerGroupsItems"></div></fieldset>
+ <div class="dialog-actions"><button type="submit">Save group</button><button type="button" id="timerGroupsCancel">Cancel edit</button></div>
+ </form>
+ <div class="dialog-actions"><button type="button" id="timerGroupsNew">New group</button><button type="button" id="timerGroupsClose">Close</button></div>
+ </div>
+</dialog>
 </main>
 
 <script>
@@ -954,6 +1140,122 @@ var ALERTS = [
 ];
 
 var ITEMS = [];
+
+var timerRepeatSettingsKey = "tibiaRepeatModesV1:";
+var timerRepeatMemory = Object.create(null);
+var timerRepeatStorageFailed = false;
+function captureRepeatModes() {
+  var result = Object.create(null);
+  boardIds().forEach(function(id) { result[id] = repeatSettingsFor(id); });
+  return result;
+}
+function validateRepeatModes(input, known, boardIdsFromBackup) {
+  if (!backupObject(input)) return undefined;
+  var result = Object.create(null);
+  ["shared"].concat(Array.from(boardIdsFromBackup)).forEach(function(id) {
+    var saved = input[id];
+    if (!backupObject(saved)) return;
+    var table = Object.create(null);
+    Object.keys(saved).forEach(function(key) {
+      var setting = saved[key];
+      if (known.has(key) && backupObject(setting) && ["off","forever","count"].includes(setting.mode) && validRepeatCount(setting.count)) {
+        table[key] = {mode:setting.mode,count:setting.count};
+      }
+    });
+    if (Object.keys(table).length) result[id] = table;
+  });
+  return result;
+}
+function validRepeatCount(value) {
+  return Number.isInteger(value) && value >= 1 && value <= 99;
+}
+function repeatSettingsFor(boardId) {
+  if (!timerRepeatStorageFailed) {
+    try {
+      var raw = JSON.parse(localStorage.getItem(timerRepeatSettingsKey + boardId));
+      timerRepeatMemory[boardId] = Object.assign(Object.create(null), raw && typeof raw === "object" ? raw : null);
+    } catch (error) {}
+  }
+  return timerRepeatMemory[boardId] || (timerRepeatMemory[boardId] = Object.create(null));
+}
+function repeatConfig(key, boardId, timer) {
+  var saved = repeatSettingsFor(boardId)[key];
+  if (saved && ["off","forever","count"].includes(saved.mode) && validRepeatCount(saved.count)) return saved;
+  return {mode:timer && timer.repeat ? (validRepeatCount(timer.repeatRuns) ? "count" : "forever") : "off",
+    count:timer && validRepeatCount(timer.repeatRuns) ? timer.repeatRuns : 3};
+}
+function setRepeatBudget(timer, config) {
+  timer.repeat = config.mode !== "off";
+  timer.repeatRuns = config.mode === "count" ? config.count : 0;
+  timer.repeatRemaining = timer.repeatRuns;
+}
+function primeTimerRepeat(timer, previous) {
+  setRepeatBudget(timer,repeatConfig(timer.key,timer.boardId,previous));
+}
+function changeRepeatMode(key, mode, count) {
+  var id = currentTimerBoard;
+  function apply() {
+    if (id !== currentTimerBoard || !ITEMS.some(function(item) { return item.key === key; })) return;
+    var state = readTimerSession(id), now = Date.now();
+    if (state) applyTimerSession(state,now,false,id);
+    var timer = timers[key], settings = repeatSettingsFor(id);
+    var config = {mode:mode,count:validRepeatCount(count) ? count : repeatConfig(key,id,timer).count};
+    settings[key] = config;
+    try { localStorage.setItem(timerRepeatSettingsKey + id,JSON.stringify(settings)); }
+    catch (error) { timerRepeatStorageFailed = true; }
+    if (timer) {
+      var runs = mode === "count" ? config.count : 0;
+      if (timer.repeat !== (mode !== "off") || (timer.repeatRuns || 0) !== runs) {
+        setRepeatBudget(timer,config);
+        if (timer.finished) timer.repeatRemaining = 0;
+        timer.undoTag = (huntPausedTimer(timer) ? huntPauseTag : "") + timerUndoToken();
+        persistTimerKeys([key],state,id);
+      }
+    }
+    refreshTimerUndo(now);
+    renderTimers();
+  }
+  if (timerTrackingAvailable && navigator.locks && typeof navigator.locks.request === "function") {
+    navigator.locks.request("tibiatimers-alarm",apply).catch(apply);
+  } else apply();
+}
+function installTimerRepeatMenu(panel, card, item) {
+  var row = document.createElement("div");
+  row.className = "timer-repeat-menu";
+  var mode = document.createElement("select"), count = document.createElement("input"), countLabel = document.createElement("label");
+  mode.className = "timer-repeat-mode";
+  count.className = "timer-repeat-count";
+  count.type = "number"; count.min = "1"; count.max = "99"; count.step = "1";
+  mode.setAttribute("aria-label","Repeat mode for " + item.name);
+  countLabel.append(document.createTextNode("Total runs (includes this run)"),count);
+  mode.add(new Option("Repeat off","off"));
+  mode.add(new Option("Repeat forever","forever"));
+  mode.add(new Option("Set total runs","count"));
+  mode.addEventListener("change",function() {
+    countLabel.hidden = mode.value !== "count";
+    changeRepeatMode(item.key,mode.value,Number(count.value));
+  });
+  count.addEventListener("change",function() {
+    if (validRepeatCount(Number(count.value))) changeRepeatMode(item.key,"count",Number(count.value));
+    else count.value = String(repeatConfig(item.key,currentTimerBoard,timers[item.key]).count);
+  });
+  row.append(mode,countLabel);
+  panel.append(row);
+  syncRepeatMenu(card,row);
+}
+function syncRepeatMenu(card, row) {
+  row = row || card.querySelector(".timer-options[open] .timer-repeat-menu");
+  if (!row) return;
+  var key = card.dataset.key, config = repeatConfig(key,currentTimerBoard,timers[key]);
+  var mode = row.querySelector("select"), count = row.querySelector("input");
+  if (mode !== document.activeElement) mode.value = config.mode;
+  count.parentElement.hidden = mode.value !== "count";
+  if (count !== document.activeElement) count.value = String(config.count);
+}
+window.addEventListener("storage",function(event) {
+  if (event.key === null || event.key === timerRepeatSettingsKey + currentTimerBoard) renderTimers();
+});
+
 var timers = Object.create(null);
 var timerBoards = Object.create(null);
 timerBoards.shared = timers;
@@ -1023,6 +1325,8 @@ function timerAlertName(timer, name) {
 function deleteTimerBoard(id) {
   try {
     localStorage.removeItem(boardSessionKey(id));
+    localStorage.removeItem(timerRepeatSettingsKey + id);
+    delete timerRepeatMemory[id];
     localStorage.removeItem(huntPinStorageKey(id));
     localStorage.removeItem(boardLoadoutPinKey(id));
   } catch (error) {}
@@ -1044,6 +1348,16 @@ boardPicker.addEventListener("change",function() {
 
 
 var SOUND_SETTINGS_STORAGE_KEY = "tibiaTimerSoundSettings";
+var SILENT_TIMER_SOUND = "__tibia_silent__";
+function isSilentTimerSetting(setting) {
+  return Boolean(setting && setting.mode === "silent" && setting.value === SILENT_TIMER_SOUND);
+}
+function getTimerAlertSound(timer) {
+  var setting = savedSoundSettings[timer.key];
+  // Read the current setting even if the run was just restored by Undo.
+  return setting && (isSilentTimerSetting(setting) || setting.mode === "preset" || setting.mode === "custom")
+    ? setting.value : timer.sound;
+}
 var VOLUME_STORAGE_KEY = "tibiaTimerVolume";
 var CUSTOM_TIMERS_STORAGE_KEY = "tibiaCustomTimers";
 
@@ -1154,6 +1468,7 @@ function buildInventory() {
       select.appendChild(option);
     });
 
+    select.appendChild(new Option("Silent (visual only)",SILENT_TIMER_SOUND));
     var customOption = document.createElement("option");
     customOption.value = "custom";
     customOption.textContent = "Custom...";
@@ -1269,7 +1584,7 @@ function setupCardEvents(card, item) {
       }
     } else {
       savedSoundSettings[item.key] = {
-        mode: "preset",
+        mode: soundSelect.value === SILENT_TIMER_SOUND ? "silent" : "preset",
         value: soundSelect.value
       };
 
@@ -1329,6 +1644,7 @@ function snapshotTimerUndo(timer, now, session) {
     saved.max !== timer.max || (saved.undoTag || "") !== (timer.undoTag || ""))) return null;
   return {
     runId:timer.runId, endsAt:timer.endsAt, max:timer.max,
+    repeat:timer.repeat, repeatRuns:timer.repeatRuns, repeatRemaining:timer.repeatRemaining,
     warned:timer.warningSentFor === timer.endsAt || timer.quietWarningFor === timer.endsAt ||
       Boolean(saved && saved.warningSentFor === timer.endsAt)
   };
@@ -1337,13 +1653,70 @@ function timerUndoMatches(timer, offer, now) {
   return Boolean(timer && !timer.finished && !timerPaused(timer) && timer.endsAt > now && timer.endsAt === offer.replacedEndsAt &&
     timer.runId === offer.replacedRunId && timer.max === offer.replacedMax && timer.undoTag === offer.tag);
 }
+function syncGroupUndoControl() {
+  var button = document.getElementById("timerGroupsUndo");
+  var shown = Boolean(timerUndoOffer && timerUndoOffer.group);
+  if (!shown && document.activeElement === button && document.getElementById("timerGroupsDialog").open) {
+    document.getElementById("timerGroupsClose").focus();
+  }
+  if (button.hidden === shown) button.hidden = !shown;
+}
+function groupUndoMatches(timer, member, now) {
+  return exactTimerMatches(timer,member.after,now) && timer.sound === member.sound &&
+    (timer.repeatRuns || 0) === member.repeatRuns;
+}
+function offerGroupUndo(boardId, name, members, now) {
+  timerUndoOffer = {group:true, boardId:boardId, members:members, until:now+8000};
+  timerUndoMessage.textContent = name + ": " + members.length + (members.length === 1 ? " timer started." : " timers started.");
+  timerUndoNode.hidden = false;
+  timerUndoLive.textContent = timerUndoMessage.textContent + " Undo is available for eight seconds.";
+  syncGroupUndoControl();
+}
+function restoreGroupUndo(offer) {
+  var now = Date.now(), changed = [], id = offer.boardId;
+  hideTimerUndo();
+  if (now < offer.until && id === currentTimerBoard) {
+    var session = readTimerSession(id);
+    var available = new Set(ITEMS.map(function(item) { return item.key; }));
+    offer.members.forEach(function(member) {
+      var key = member.key;
+      if (!available.has(key) || !groupUndoMatches(timers[key],member,now) ||
+          (session && !groupUndoMatches(session[key],member,now))) return;
+      if (member.before) timers[key] = Object.assign({},member.before);
+      else delete timers[key];
+      if (timerDrag && timerDrag.key === key) timerDrag = null;
+      changed.push(key);
+    });
+    if (changed.length) persistTimerKeys(changed,session,id);
+  }
+  var skipped = offer.members.length - changed.length;
+  var message = changed.length ? "Undid the group start for " + changed.length +
+    (changed.length === 1 ? " timer." : " timers.") : "The group start can no longer be undone.";
+  if (changed.length && skipped) message += " Left " + skipped + (skipped === 1 ? " changed timer alone." : " changed timers alone.");
+  timerUndoLive.textContent = message;
+  if (document.getElementById("timerGroupsDialog").open) document.getElementById("timerGroupsStatus").textContent = message;
+  renderTimers();
+}
 function hideTimerUndo() {
   timerUndoOffer = null;
   timerUndoNode.hidden = true;
+  syncGroupUndoControl();
 }
 function refreshTimerUndo(now) {
   var offer = timerUndoOffer;
-  if (offer && (now >= offer.until || !timerUndoMatches(timers[offer.key], offer, now))) hideTimerUndo();
+  syncGroupUndoControl();
+  if (!offer) return;
+  if (offer.group) {
+    if (now >= offer.until || currentTimerBoard !== offer.boardId || !offer.members.some(function(member) {
+      return groupUndoMatches(timers[member.key],member,now);
+    })) hideTimerUndo();
+    return;
+  }
+  var changed = offer.cancel ? currentTimerBoard !== offer.boardId || Boolean(timers[offer.key]) ||
+    !ITEMS.some(function(item) { return item.key === offer.key; }) : offer.exact ?
+    currentTimerBoard !== offer.boardId || !exactTimerMatches(timers[offer.key],offer.after,now) :
+    !timerUndoMatches(timers[offer.key],offer,now);
+  if (now >= offer.until || changed) hideTimerUndo();
 }
 function offerTimerUndo(timer, snapshot, action) {
   refreshTimerUndo(Date.now());
@@ -1359,8 +1732,51 @@ function offerTimerUndo(timer, snapshot, action) {
   timerUndoNode.hidden = false;
   timerUndoLive.textContent = timerUndoMessage.textContent + " Undo is available for eight seconds.";
 }
+function offerCancelUndo(timer,tag,until) {
+  timerUndoOffer = {key:timer.key, boardId:currentTimerBoard, snapshot:timer, cancel:true, tag:tag, until:until};
+  timerUndoMessage.textContent = timer.name + " canceled.";
+  timerUndoNode.hidden = false;
+  timerUndoLive.textContent = timerUndoMessage.textContent + " Undo is available for eight seconds.";
+}
+function restoreCancelUndo(offer) {
+  var now = Date.now(), id = offer.boardId, session = readTimerSession(id), saved = session && session[offer.key];
+  var item = ITEMS.find(function(entry) { return entry.key === offer.key; });
+  if (now >= offer.until || id !== currentTimerBoard || timers[offer.key] || !item ||
+    (session && (!saved || saved.cancelUndoTag !== offer.tag || saved.cancelUndoUntil !== offer.until))) {
+    hideTimerUndo();
+    timerUndoLive.textContent = "This timer changed. Undo is no longer available.";
+    return;
+  }
+  hideTimerUndo();
+  var original = offer.snapshot;
+  var timer = Object.assign({}, original, {boardId:id, name:item.name, image:item.image});
+  timer.undoTag = (huntPausedTimer(original) ? huntPauseTag : "") + timerUndoToken();
+  if (!timer.finished && !timerPaused(timer) && timer.endsAt <= now) {
+    if (timer.repeat) skipMissedCycles(timer, now);
+    else timer.finished = true;
+  }
+  var lead = timerWarningLead(timer);
+  var mute = !timer.finished && ((timer.endsAt === original.endsAt &&
+    (original.warningSentFor === original.endsAt || original.quietWarningFor === original.endsAt)) ||
+    (!timerPaused(timer) && lead && now >= timer.endsAt - lead * 1000));
+  timer.warningSentFor = mute ? timer.endsAt : 0;
+  timer.quietWarningFor = mute ? timer.endsAt : 0;
+  timer.time = timerSecondsLeft(timer,now);
+  timers[timer.key] = timer;
+  persistTimerKeys([timer.key],session,id);
+  renderTimers();
+  var card = Array.from(document.querySelectorAll(".item-card")).find(function(element) {
+    return element.dataset.key === timer.key && !element.hidden;
+  });
+  if (card) card.querySelector(".slot").focus({preventScroll:true});
+  timerUndoLive.textContent = timer.name + (!original.finished && timer.finished ?
+    " restored. Its original deadline has passed." : " restored.");
+}
 function restoreTimerUndo(offer) {
   if (!offer || timerUndoOffer !== offer) return;
+  if (offer.group) { restoreGroupUndo(offer); return; }
+  if (offer.cancel) { restoreCancelUndo(offer); return; }
+  if (offer.exact) { restoreExactTimer(offer); return; }
   var now = Date.now(), timer = timers[offer.key];
   var session = readTimerSession();
   if (now >= offer.until || !timerUndoMatches(timer, offer, now) ||
@@ -1374,6 +1790,9 @@ function restoreTimerUndo(offer) {
   timer.runId = original.runId;
   timer.endsAt = original.endsAt;
   timer.max = original.max;
+  timer.repeat = original.repeat;
+  timer.repeatRuns = original.repeatRuns || 0;
+  timer.repeatRemaining = original.repeatRemaining || 0;
   timer.undoTag = timerUndoToken();
   // A deadline that would have passed cannot produce a new alarm when undone.
   if (timer.endsAt <= now) {
@@ -1394,7 +1813,7 @@ function restoreTimerUndo(offer) {
   if (card) card.querySelector(".slot").focus({preventScroll:true});
   timerUndoLive.textContent = timer.name + (timer.finished ? " restored. Its original deadline has passed." : " restored.");
 }
-timerUndoButton.addEventListener("click", function() {
+function activateTimerUndo() {
   var offer = timerUndoOffer;
   if (!offer || timerUndoBusy) return;
   if (timerTrackingAvailable && navigator.locks && typeof navigator.locks.request === "function") {
@@ -1402,6 +1821,10 @@ timerUndoButton.addEventListener("click", function() {
     navigator.locks.request("tibiatimers-alarm", function() { restoreTimerUndo(offer); })
       .catch(function() { restoreTimerUndo(offer); }).finally(function() { timerUndoBusy = false; });
   } else restoreTimerUndo(offer);
+}
+timerUndoButton.addEventListener("click",activateTimerUndo);
+document.getElementById("timerGroupsUndo").addEventListener("click",function() {
+  if (timerUndoOffer && timerUndoOffer.group) activateTimerUndo();
 });
 
 var timerDrag = null;
@@ -1663,13 +2086,10 @@ function getSelectedSound(card) {
 }
 
 function getTestSound() {
+  // The volume test and server-save cue should not go silent with the first card.
   var firstCard = document.querySelector(".item-card");
-
-  if (!firstCard) {
-    return "Alert1.wav";
-  }
-
-  return getSelectedSound(firstCard);
+  var selected = firstCard ? getSelectedSound(firstCard) : null;
+  return selected && selected !== SILENT_TIMER_SOUND ? selected : "Alert1.wav";
 }
 
 
@@ -1733,6 +2153,7 @@ function installEarlyWarning(card, item) {
     else delete settings[item.key];
     earlyWarningSettings = settings;
     try { localStorage.setItem(earlyWarningSettingsKey, JSON.stringify(settings)); } catch (error) {}
+    window.refreshFloatingCompact?.();
   });
   card.appendChild(select);
 }
@@ -1773,7 +2194,8 @@ function requestEarlyWarning(timer, now) {
     current.warningSentFor = endsAt;
     persistTimerKeys([key], session, boardId);
     if (typeof recordRecentAlert === "function") recordRecentAlert(current, "early", at);
-    playDoneSound(current.sound === "Alert2.wav" ? "Alert1.wav" : "Alert2.wav");
+    var alertSound = getTimerAlertSound(current);
+    if (alertSound !== SILENT_TIMER_SOUND) playDoneSound(alertSound === "Alert2.wav" ? "Alert1.wav" : "Alert2.wav");
   }
   if (timerTrackingAvailable && navigator.locks && typeof navigator.locks.request === "function") {
     earlyWarningPending.add(token);
@@ -1795,6 +2217,27 @@ function makeTimerPauseButton(item) {
   button.addEventListener("click",function() { toggleTimerPause(item.key); });
   return button;
 }
+function changeTimerPause(timer, saved, paused, now, tag) {
+  var endsAt = timer.endsAt, lead = timerWarningLead(timer);
+  var wasWarned = timer.warningSentFor === endsAt || timer.quietWarningFor === endsAt || Boolean(saved && saved.warningSentFor === endsAt);
+  if (paused) {
+    var remaining = timer.pausedRemainingMs;
+    timer.endsAt = now + remaining;
+    timer.pausedRemainingMs = 0;
+    var mute = wasWarned || (lead && remaining < lead * 1000);
+    timer.warningSentFor = mute ? timer.endsAt : 0;
+    timer.quietWarningFor = mute ? timer.endsAt : 0;
+  } else {
+    var remaining = Math.min(timer.max * 1000, endsAt - now);
+    if (remaining <= 0) return false;
+    timer.pausedRemainingMs = remaining;
+    if (wasWarned) timer.warningSentFor = endsAt;
+  }
+  timer.undoTag = tag || timerUndoToken();
+  timer.time = timerSecondsLeft(timer,now);
+  if (timer.boardId === currentTimerBoard && timerDrag && timerDrag.key === timer.key) timerDrag = null;
+  return true;
+}
 function toggleTimerPause(key) {
   var id = currentTimerBoard;
   var initial = timers[key];
@@ -1812,27 +2255,7 @@ function toggleTimerPause(key) {
       renderTimers();
       return;
     }
-    var lead = timerWarningLead(timer);
-    var wasWarned = timer.warningSentFor === endsAt || timer.quietWarningFor === endsAt ||
-      Boolean(saved && saved.warningSentFor === endsAt);
-    if (wasPaused) {
-      var remaining = timer.pausedRemainingMs;
-      timer.endsAt = now + remaining;
-      timer.pausedRemainingMs = 0;
-      // Preserve a cue already handled; also avoid immediately replaying
-      // an outdated, missed cue that was already inside its warning window.
-      var mute = wasWarned || (lead && remaining < lead * 1000);
-      timer.warningSentFor = mute ? timer.endsAt : 0;
-      timer.quietWarningFor = mute ? timer.endsAt : 0;
-    } else {
-      var remaining = Math.min(timer.max * 1000, endsAt - now);
-      if (remaining <= 0) return;
-      timer.pausedRemainingMs = remaining;
-      if (wasWarned) timer.warningSentFor = endsAt;
-    }
-    timer.undoTag = timerUndoToken();
-    timer.time = timerSecondsLeft(timer,now);
-    if (id === currentTimerBoard && timerDrag && timerDrag.key === key) timerDrag = null;
+    if (!changeTimerPause(timer,saved,wasPaused,now)) return;
     persistTimerKeys([key],session,id);
     refreshTimerUndo(now);
     renderTimers();
@@ -1841,6 +2264,65 @@ function toggleTimerPause(key) {
     navigator.locks.request("tibiatimers-alarm",apply).catch(apply);
   } else apply();
 }
+
+var huntPausePending = new Set();
+var huntPauseTag = "hunt-pause:";
+function huntPausedTimer(timer) {
+  return timerPaused(timer) && typeof timer.undoTag === "string" && timer.undoTag.indexOf(huntPauseTag) === 0;
+}
+function renderHuntPause(now) {
+  var button = document.getElementById("huntPauseToggle");
+  var entries = Object.values(timers), paused = entries.some(huntPausedTimer);
+  var label = paused ? "Resume hunt" : "Pause hunt";
+  if (button.textContent !== label) button.textContent = label;
+  button.dataset.paused = String(paused);
+  button.title = paused ? "Resume only timers paused with Pause hunt" : "Pause running timers on this board";
+  button.disabled = huntPausePending.has(currentTimerBoard) ||
+    (!paused && !entries.some(function(timer) { return !timer.finished && !timerPaused(timer) && timer.endsAt > now; }));
+}
+function toggleHuntPause() {
+  var id = currentTimerBoard;
+  if (huntPausePending.has(id)) return;
+  var entries = Object.values(timers), resume = entries.some(huntPausedTimer), at = Date.now();
+  var snapshot = entries.filter(resume ? huntPausedTimer : function(timer) {
+    return !timer.finished && !timerPaused(timer) && timer.endsAt > at;
+  }).map(function(timer) {
+    return {key:timer.key, runId:timer.runId, endsAt:timer.endsAt, tag:timer.undoTag || "", remaining:timer.pausedRemainingMs || 0};
+  });
+  if (!snapshot.length) return;
+  huntPausePending.add(id);
+  renderHuntPause(at);
+  function apply() {
+    var now = Date.now(), applied = [];
+    if (!timerBoards[id] || boardIds().indexOf(id) === -1) return applied;
+    var session = readTimerSession(id);
+    if (session) applyTimerSession(session,now,false,id);
+    var board = timerBoards[id], tag = resume ? "" : huntPauseTag + timerUndoToken();
+    snapshot.forEach(function(expected) {
+      var timer = board[expected.key];
+      if (!timer || timer.finished || timer.runId !== expected.runId || timer.endsAt !== expected.endsAt ||
+        (timer.undoTag || "") !== expected.tag || (timer.pausedRemainingMs || 0) !== expected.remaining ||
+        (resume ? !huntPausedTimer(timer) : timerPaused(timer))) return;
+      if (changeTimerPause(timer,session && session[timer.key],resume,now,tag)) applied.push(timer.key);
+    });
+    if (applied.length) persistTimerKeys(applied,session,id);
+    refreshTimerUndo(now);
+    return applied;
+  }
+  function finish(applied) {
+    huntPausePending.delete(id);
+    renderTimers();
+    if (id === currentTimerBoard) {
+      var status = document.getElementById("huntPauseStatus"), count = applied ? applied.length : 0;
+      status.textContent = count ? count + (count === 1 ? " timer " : " timers ") + (resume ? "resumed." : "paused.") :
+        (resume ? "No hunt timers left to resume." : "No running timers left to pause.");
+    }
+  }
+  if (timerTrackingAvailable && navigator.locks && typeof navigator.locks.request === "function") {
+    navigator.locks.request("tibiatimers-alarm",apply).then(finish,function() { finish([]); });
+  } else finish(apply());
+}
+document.getElementById("huntPauseToggle").addEventListener("click",toggleHuntPause);
 
 var timerStateStorageKey = "tibiaRunningTimersV1";
 var timerExpiryPending = false;
@@ -1857,7 +2339,9 @@ function readTimerSession(boardId) {
         if (record && typeof record.key === "string" && typeof record.runId === "string" &&
           Number.isSafeInteger(record.endsAt) && record.endsAt > 0 &&
           Number.isSafeInteger(record.max) && record.max > 0 &&
-          Number.isSafeInteger(record.max * 1000)) session[record.key] = record;
+          Number.isSafeInteger(record.max * 1000) && (!record.cancelUndoTag ||
+            (typeof record.cancelUndoTag === "string" && Number.isSafeInteger(record.cancelUndoUntil) &&
+              Date.now() < record.cancelUndoUntil))) session[record.key] = record;
       });
     }
     return session;
@@ -1867,7 +2351,7 @@ function readTimerSession(boardId) {
     return null;
   }
 }
-function persistTimerKeys(keys, session, boardId) {
+function persistTimerKeys(keys, session, boardId, cancellation) {
   if (!keys.length) return;
   boardId = boardId || currentTimerBoard;
   session = session || readTimerSession(boardId);
@@ -1876,12 +2360,14 @@ function persistTimerKeys(keys, session, boardId) {
   keys.forEach(function(key) {
     var timer = source[key];
     if (!timer) {
-      delete session[key];
+      if (cancellation && cancellation.key === key) session[key] = cancellation;
+      else delete session[key];
       return;
     }
     session[key] = {
       key:key, runId:timer.runId, endsAt:timer.endsAt, max:timer.max,
       repeat:timer.repeat, finished:timer.finished, away:timer.away, sound:timer.sound,
+      repeatRuns:timer.repeatRuns || undefined, repeatRemaining:timer.repeatRuns ? timer.repeatRemaining : undefined,
       undoTag:timer.undoTag, warningSentFor:timer.warningSentFor, pausedRemainingMs:timer.pausedRemainingMs || undefined
     };
   });
@@ -1895,7 +2381,18 @@ function persistTimerKeys(keys, session, boardId) {
 }
 function skipMissedCycles(timer, now) {
   var period = timer.max * 1000;
-  timer.endsAt += (Math.floor((now - timer.endsAt) / period) + 1) * period;
+  var elapsed = Math.floor((now - timer.endsAt) / period) + 1;
+  if (timer.repeatRuns) {
+    var left = timer.repeatRemaining;
+    if (elapsed >= left) {
+      timer.endsAt += Math.max(0,left - 1) * period;
+      timer.repeatRemaining = 0;
+      timer.finished = true;
+      return;
+    }
+    timer.repeatRemaining -= elapsed;
+  }
+  timer.endsAt += elapsed * period;
 }
 function timerSecondsLeft(timer, now) {
   return timer.finished ? 0 : Math.min(timer.max, Math.max(0, Math.ceil((timerPaused(timer) ? timer.pausedRemainingMs : timer.endsAt - now) / 1000)));
@@ -1910,11 +2407,15 @@ function applyTimerSession(session, now, recovering, boardId) {
   document.querySelectorAll(".item-card").forEach(function(card) { cards[card.dataset.key] = card; });
   ITEMS.forEach(function(item) {
     var record = session[item.key];
-    if (!record || (record.max !== item.duration && !isEditableCustomTimer(item))) return;
+    if (!record || record.cancelUndoTag || (record.max !== item.duration && !isEditableCustomTimer(item))) return;
     var old = previous[item.key];
     var timer = {
       key:item.key, boardId:boardId, runId:record.runId, name:item.name, image:item.image, max:record.max,
       endsAt:record.endsAt, repeat:record.repeat === true, finished:record.finished === true,
+      repeatRuns:record.repeat === true && validRepeatCount(record.repeatRuns) ? record.repeatRuns : 0,
+      repeatRemaining:record.repeat === true && validRepeatCount(record.repeatRuns) ?
+        (record.finished ? 0 : validRepeatCount(record.repeatRemaining) && record.repeatRemaining <= record.repeatRuns ?
+          record.repeatRemaining : record.repeatRuns) : 0,
       away:record.away === true, undoTag:record.undoTag || "",
       pausedRemainingMs:timerPaused(record) && record.pausedRemainingMs <= record.max * 1000 ? record.pausedRemainingMs : 0,
       sound:backupMedia(record.sound) ? record.sound : (old && old.runId === record.runId ? old.sound :
@@ -1922,10 +2423,8 @@ function applyTimerSession(session, now, recovering, boardId) {
     };
     if (recovering && !timer.finished && !timerPaused(timer) && now >= timer.endsAt) {
       if (timer.repeat) skipMissedCycles(timer, now);
-      else {
-        timer.finished = true;
-        timer.away = true;
-      }
+      else timer.finished = true;
+      if (timer.finished) timer.away = true;
       updated.push(timer.key);
     }
     timer.time = timerSecondsLeft(timer, now);
@@ -1952,7 +2451,8 @@ function settleTimerExpirations() {
     if (session && keys.some(function(key) {
       var timer = state[key], saved = session[key];
       return !timer.finished && !timerPaused(timer) && timer.endsAt <= now && (!saved || timerPaused(saved) || saved.runId !== timer.runId ||
-        saved.endsAt !== timer.endsAt || saved.finished === true || (saved.repeat === true) !== timer.repeat);
+        saved.endsAt !== timer.endsAt || saved.finished === true || (saved.repeat === true) !== timer.repeat ||
+        (saved.repeatRuns || 0) !== (timer.repeatRuns || 0) || (saved.repeatRemaining || 0) !== (timer.repeatRemaining || 0));
     })) {
       applyTimerSession(session,now,false,id);
       state = timerBoards[id];
@@ -1966,14 +2466,14 @@ function settleTimerExpirations() {
       else timer.finished = true;
       timer.time = timerSecondsLeft(timer,now);
       changed.push(key);
-      alarms.push({sound:timer.sound,timer:timer,deadline:deadline});
+      alarms.push({sound:timer.sound,timer:timer,deadline:timer.finished && timer.repeatRuns ? timer.endsAt : deadline});
     });
     if (changed.length) persistTimerKeys(changed,session,id);
   });
   renderTimers();
   alarms.forEach(function(alarm) {
     recordRecentAlert(alarm.timer,"finish",now,alarm.deadline);
-    playDoneSound(alarm.sound);
+    playDoneSound(getTimerAlertSound(alarm.timer));
   });
 }
 function requestTimerExpirations() {
@@ -1994,10 +2494,153 @@ window.addEventListener("storage", function(event) {
       var id = event.key === timerStateStorageKey ? "shared" : event.key.slice(timerStateStorageKey.length + 1);
       if (boardIds().indexOf(id) !== -1) applyTimerSession(readTimerSession(id),Date.now(),false,id);
     }
+    var offer = timerUndoOffer;
+    if (offer?.cancel && (event.key === null || event.key === boardSessionKey(offer.boardId))) {
+      var latest = readTimerSession(offer.boardId);
+      if (latest && latest[offer.key]?.cancelUndoTag !== offer.tag) hideTimerUndo();
+    }
+    refreshTimerUndo(Date.now());
     renderTimers();
   }
 });
 
+
+
+var alertSnoozeKey = "tibiaAlertSnoozesV1";
+var alertSnoozePending = false;
+var alertSnoozeStatus = document.getElementById("alertSnoozeStatus");
+function parseSnoozeAlertId(value) {
+  if (typeof value !== "string" || value.length > 1800) return null;
+  try {
+    var id = JSON.parse(value);
+    if (Array.isArray(id) && id.length === 5 && id.slice(0,3).every(function(x) { return typeof x === "string" && x.length && x.length <= 512; }) &&
+      ["finish","early","familiar-end","familiar-ready"].includes(id[3]) && Number.isSafeInteger(id[4])) return id;
+  } catch (_) {}
+  return null;
+}
+function readAlertSnoozes() {
+  var raw = JSON.parse(localStorage.getItem(alertSnoozeKey));
+  if (!raw || typeof raw !== "object") return {waiting:[], sent:[]};
+  function rows(list,stamp) {
+    var seen = new Set();
+    return (Array.isArray(list) ? list : []).slice(0,32).filter(function(row) {
+      if (!row || !parseSnoozeAlertId(row.id) || !Number.isSafeInteger(row[stamp]) || row[stamp] <= 0 || seen.has(row.id)) return false;
+      seen.add(row.id);
+      return true;
+    });
+  }
+  return {waiting:rows(raw.waiting,"due"), sent:rows(raw.sent,"at")};
+}
+function safeReadAlertSnoozes() {
+  try { return readAlertSnoozes(); } catch (_) { return {waiting:[],sent:[]}; }
+}
+var alertSnoozes = safeReadAlertSnoozes();
+function announceAlertSnooze(message) {
+  alertSnoozeStatus.textContent = message;
+  alertSnoozeStatus.hidden = !message;
+}
+function storeAlertSnoozes(next) {
+  localStorage.setItem(alertSnoozeKey,JSON.stringify(next));
+  alertSnoozes = next;
+}
+function withAlertSnoozeLock(work) {
+  function run() { try { work(); } catch (_) { announceAlertSnooze("Could not save this reminder in this browser."); } }
+  if (navigator.locks && typeof navigator.locks.request === "function") {
+    var entered = false;
+    navigator.locks.request("tibiatimers-alarm",function() { entered = true; run(); })
+      .catch(function() { if (!entered) run(); });
+  } else run();
+}
+function changeAlertSnooze(entry,seconds) {
+  withAlertSnoozeLock(function() {
+    var id = parseSnoozeAlertId(entry.id);
+    if (!id || boardIds().indexOf(id[0]) < 0 || !ITEMS.some(function(item) { return item.key === id[1]; })) {
+      announceAlertSnooze("This timer or board is no longer available.");
+      return;
+    }
+    var next = readAlertSnoozes();
+    next.waiting = next.waiting.filter(function(row) { return row.id !== entry.id; });
+    next.sent = next.sent.filter(function(row) { return row.id !== entry.id; });
+    if (seconds) {
+      if (next.waiting.length >= 32) { announceAlertSnooze("Cancel a reminder before adding another."); return; }
+      next.waiting.push({id:entry.id,due:Date.now()+seconds*1000,name:entry.name.slice(0,600)});
+    }
+    storeAlertSnoozes(next);
+    const fromMenu = Boolean(document.activeElement.closest(".alert-snooze"));
+    renderRecentAlerts();
+    if (fromMenu) Array.from(recentAlertsList.querySelectorAll(".alert-snooze"))
+      .find(el=>el.dataset.snoozeId===entry.id)?.querySelector("summary").focus({preventScroll:true});
+    announceAlertSnooze(seconds ? "Reminder set for " + entry.name + " in " + seconds + "s. Keep TibiaTimers open." : "Reminder cancelled for " + entry.name + ".");
+  });
+}
+function appendAlertSnooze(row,entry) {
+  if (!parseSnoozeAlertId(entry.id)) return;
+  var current = alertSnoozes.waiting.find(function(item) { return item.id === entry.id; });
+  var sent = alertSnoozes.sent.find(function(item) { return item.id === entry.id; });
+  var details = document.createElement("details");
+  details.className = "alert-snooze";
+  details.dataset.snoozeId=entry.id;
+  var summary = document.createElement("summary");
+  summary.textContent = current ? "Snoozed" : sent ? "Reminded · Snooze" : "Snooze";
+  summary.setAttribute("aria-label","Snooze alert for " + entry.name);
+  details.append(summary);
+  [30,60].concat(current ? [0] : []).forEach(function(seconds) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.dataset.snoozeSeconds = String(seconds);
+    button.textContent = seconds ? "In " + seconds + "s" : "Cancel reminder";
+    button.addEventListener("click",function() { changeAlertSnooze(entry,seconds); });
+    details.append(button);
+  });
+  row.append(details);
+}
+function flashSentAlertSnoozes(rows) {
+  if (typeof flashPopoutAlerts !== "function" || !window.refreshFloatingCompact) return;
+  var flashes = rows.map(function(row) {
+    var id = parseSnoozeAlertId(row.id);
+    return {id:JSON.stringify([id[0],id[1],id[2],"snooze",row.at]),at:row.at};
+  });
+  if (flashes.length) flashPopoutAlerts(flashes);
+}
+function tickAlertSnoozes(now) {
+  if (alertSnoozePending || !alertSnoozes.waiting.some(function(row) { return row.due <= now; })) return;
+  alertSnoozePending = true;
+  withAlertSnoozeLock(function() {
+    try {
+      var time = Date.now(), next = readAlertSnoozes();
+      var due = next.waiting.filter(function(row) { return row.due <= time; });
+      if (!due.length) { alertSnoozes = next; return; }
+      var originals = readRecentAlerts() || recentAlerts;
+      var fresh = [];
+      var sounds = [];
+      next.waiting = next.waiting.filter(function(row) { return row.due > time; });
+      due.forEach(function(row) {
+        var id = parseSnoozeAlertId(row.id);
+        var entry = originals.find(function(item) { return item.id === row.id; });
+        var name = entry?.name || (typeof row.name==="string" ? row.name.slice(0,600) : "");
+        if (time - row.due > 60000 || !name || boardIds().indexOf(id[0]) < 0 ||
+          !ITEMS.some(function(item) { return item.key === id[1]; })) return;
+        var timer = timerBoards[id[0]] && timerBoards[id[0]][id[1]];
+        var sameRun = timer && timer.runId === id[2];
+        sounds.push({name:name,sound:getTimerAlertSound({key:id[1],sound:sameRun ? timer.sound : "Alert1.wav"})});
+        fresh.push({id:row.id,at:time});
+      });
+      next.sent = fresh.concat(next.sent).slice(0,16);
+      storeAlertSnoozes(next);
+      renderRecentAlerts();
+      flashSentAlertSnoozes(fresh);
+      if (sounds.length) announceAlertSnooze("Reminder: " + sounds.map(function(alert) { return alert.name; }).join(", "));
+      sounds.forEach(function(alert) { playDoneSound(alert.sound); });
+    } finally { alertSnoozePending = false; }
+  });
+}
+window.addEventListener("storage",function(event) {
+  if (event.key !== alertSnoozeKey && event.key !== null) return;
+  var before = new Set(alertSnoozes.sent.map(function(row) { return JSON.stringify([row.id,row.at]); }));
+  alertSnoozes = safeReadAlertSnoozes();
+  renderRecentAlerts();
+  flashSentAlertSnoozes(alertSnoozes.sent.filter(function(row) { return !before.has(JSON.stringify([row.id,row.at])); }));
+});
 
 var recentAlertsKey = "tibiaRecentAlertsV1";
 var recentAlertsLimit = 16;
@@ -2039,6 +2682,7 @@ function renderRecentAlerts() {
     time.dateTime = new Date(entry.at).toISOString();
     time.textContent = recentAlertTime.format(entry.at);
     row.append(name, kind, time);
+    appendAlertSnooze(row, entry);
     return row;
   });
   recentAlertsList.replaceChildren.apply(recentAlertsList, rows);
@@ -2051,16 +2695,22 @@ function recordRecentAlert(timer, kind, now, deadline) {
   if (current) recentAlerts = current;
   if (recentAlerts.some(function(entry) { return entry.id === id; })) return;
   var name = kind === "familiar-end" ? "Familiar Active" : kind === "familiar-ready" ? "Familiar CD" : "";
-  recentAlerts.unshift({id:id, name:(timerAlertName(timer,name) || "Timer").slice(0,600), kind:kind, at:now});
+  var entry = {id:id, name:(timerAlertName(timer,name) || "Timer").slice(0,600), kind:kind, at:now};
+  recentAlerts.unshift(entry);
   recentAlerts.sort(function(a,b) { return b.at - a.at; });
   recentAlerts = recentAlerts.slice(0, recentAlertsLimit);
   try { localStorage.setItem(recentAlertsKey, JSON.stringify(recentAlerts)); } catch (error) {}
   renderRecentAlerts();
+  if (typeof flashPopoutAlerts === "function") flashPopoutAlerts([entry]);
 }
 window.addEventListener("storage", function(event) {
   if (event.key === recentAlertsKey || event.key === null) {
+    var before = new Set(recentAlerts.map(function(entry) { return entry.id; }));
     recentAlerts = readRecentAlerts() || [];
     renderRecentAlerts();
+    if (event.key === recentAlertsKey && typeof flashPopoutAlerts === "function") {
+      flashPopoutAlerts(recentAlerts.filter(function(entry) { return !before.has(entry.id); }));
+    }
   }
 });
 recentAlerts = readRecentAlerts() || [];
@@ -2092,6 +2742,7 @@ function startOrResetTimer(key, image, name, duration, sound) {
     };
   }
 
+  primeTimerRepeat(timers[key],timers[key]);
   timers[key].runId = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
   timers[key].away = false;
   timers[key].pausedRemainingMs = 0;
@@ -2108,15 +2759,42 @@ function toggleRepeat(key) {
     return;
   }
 
-  timers[key].repeat = !timers[key].repeat;
-  persistTimerKeys([key]);
-  renderTimers();
+  var config = repeatConfig(key,currentTimerBoard,timers[key]);
+  changeRepeatMode(key,timers[key].repeat ? "off" : "forever",config.count);
 }
 
 function cancelTimer(key) {
-  delete timers[key];
-  persistTimerKeys([key]);
-  renderTimers();
+  var id = currentTimerBoard, initial = timers[key];
+  if (!initial) return;
+  var expected = Object.assign({},initial);
+  function matches(timer) {
+    return timer && !timer.cancelUndoTag && timer.runId === expected.runId && timer.endsAt === expected.endsAt &&
+      timer.max === expected.max && (timer.undoTag || "") === (expected.undoTag || "") &&
+      Boolean(timer.finished) === Boolean(expected.finished) && Boolean(timer.repeat) === Boolean(expected.repeat) &&
+      (timer.pausedRemainingMs || 0) === (expected.pausedRemainingMs || 0);
+  }
+  function apply() {
+    if (id !== currentTimerBoard) return;
+    var timer = timers[key], session = readTimerSession(id), saved = session && session[key];
+    if (!matches(timer) || (session && !matches(saved))) {
+      if (session) applyTimerSession(session,Date.now(),false,id);
+      renderTimers();
+      return;
+    }
+    var snapshot = Object.assign({},timer), tag = timerUndoToken(), until = Date.now() + 8000;
+    if (saved && saved.warningSentFor === snapshot.endsAt) snapshot.warningSentFor = snapshot.endsAt;
+    // The marker is not a timer. It proves this exact cancellation still owns the idle slot.
+    var marker = {key:key,runId:timer.runId,endsAt:timer.endsAt,max:timer.max,finished:true,
+      cancelUndoTag:tag,cancelUndoUntil:until};
+    delete timers[key];
+    if (timerDrag && timerDrag.key === key) timerDrag = null;
+    persistTimerKeys([key],session,id,marker);
+    renderTimers();
+    offerCancelUndo(snapshot,tag,until);
+  }
+  if (timerTrackingAvailable && navigator.locks && typeof navigator.locks.request === "function") {
+    navigator.locks.request("tibiatimers-alarm",apply).catch(apply);
+  } else apply();
 }
 
 function formatTime(seconds) {
@@ -2132,6 +2810,7 @@ function formatTime(seconds) {
 }
 
 function playDoneSound(soundFile) {
+  if (soundFile === SILENT_TIMER_SOUND) return;
   var sound = new Audio(soundFile);
 
   sound.volume = alertVolume;
@@ -2222,15 +2901,26 @@ function installTimerPin(card, item) {
 }
 
 var runningOnly = false;
+var loadoutOnly = false;
+var activeTimerLoadout = null;
+var loadoutOnlyTimersButton = document.getElementById("loadoutOnlyTimers");
 var allTimersButton = document.getElementById("allTimers");
 var runningTimersButton = document.getElementById("runningTimers");
 
-function selectTimerFilter(showRunningOnly) {
-  runningOnly = showRunningOnly;
-  allTimersButton.setAttribute("aria-pressed", String(!runningOnly));
+function showTimerFilterControls() {
+  allTimersButton.setAttribute("aria-pressed", String(!runningOnly && !loadoutOnly));
   runningTimersButton.setAttribute("aria-pressed", String(runningOnly));
+  loadoutOnlyTimersButton.setAttribute("aria-pressed", String(loadoutOnly));
+  loadoutOnlyTimersButton.disabled = !activeTimerLoadout;
+  loadoutOnlyTimersButton.title = activeTimerLoadout ? "Show timers in " + activeTimerLoadout.name : "Apply a loadout to use this filter";
+}
+function selectTimerFilter(showRunningOnly,showLoadoutOnly) {
+  runningOnly = showRunningOnly;
+  loadoutOnly = !!(showLoadoutOnly && activeTimerLoadout);
+  showTimerFilterControls();
   renderTimers();
 }
+loadoutOnlyTimersButton.addEventListener("click",function() { selectTimerFilter(false,true); });
 
 allTimersButton.addEventListener("click", function() { selectTimerFilter(false); });
 runningTimersButton.addEventListener("click", function() { selectTimerFilter(true); });
@@ -2242,6 +2932,8 @@ function renderTimers() {
   var finishedCount = 0;
   var nextTimer = null;
   var pinnedCount = 0;
+  var loadoutMembers = loadoutOnly && Array.isArray(activeTimerLoadout?.roster) ? new Set(activeTimerLoadout.roster) : null;
+  var visibleCount = 0;
   document.querySelectorAll(".item-card").forEach(function(card) {
     var key = card.dataset.key;
     var timer = timers[key];
@@ -2250,7 +2942,8 @@ function renderTimers() {
     if (isPaused) pausedCount++;
     var pinned = huntPinned.has(key);
     if (pinned) pinnedCount++;
-    card.hidden = huntCompact ? !pinned : runningOnly && !isRunning && !isPaused;
+    card.hidden = huntCompact ? !pinned : (runningOnly && !isRunning && !isPaused) || (loadoutMembers !== null && !loadoutMembers.has(key));
+    if (!card.hidden) visibleCount++;
     updateTimerPin(card, key, card.dataset.name);
 
     if (isRunning) {
@@ -2267,6 +2960,8 @@ function renderTimers() {
     var repeatButton = card.querySelector(".repeat-btn");
     var progressBar = card.querySelector(".mini-progress-bar");
 
+    var exactButton = card.querySelector(".timer-exact-btn");
+    if (exactButton) exactButton.disabled = !timer || timer.finished || (!isPaused && timer.endsAt <= now);
     var pauseButton = card.querySelector(".pause-btn");
     pauseButton.hidden = !timer || timer.finished;
     pauseButton.textContent = isPaused ? "Resume" : "Pause";
@@ -2280,6 +2975,7 @@ function renderTimers() {
         timer.time > familiarRecastSeconds(timer) ? "Familiar Active" : "Familiar CD";
     }
     repeatButton.classList.remove("repeat-active");
+    syncRepeatMenu(card);
     progressBar.classList.remove("finished-bar");
 
     if (!timer) {
@@ -2287,6 +2983,8 @@ function renderTimers() {
       state.textContent = "Click to start";
       progressBar.style.width = "0%";
       repeatButton.title = "Repeat off";
+      repeatButton.setAttribute("aria-label","Repeat off");
+      repeatButton.setAttribute("aria-pressed","false");
       return;
     }
 
@@ -2306,21 +3004,23 @@ function renderTimers() {
       timerText.textContent = formatTime(timerPhaseSeconds(timer,timer.time));
       state.textContent = isPaused ? "Paused" : cycle && timer.time <= familiarRecastSeconds(timer) ? "Until next summon" : "Running";
       progressBar.style.width = progressPercent + "%";
+      if (timer.repeat && timer.repeatRuns) state.textContent += " · " + timer.repeatRemaining + " left";
       showTimerDragPreview(key,slot,timerText,state);
     }
 
-    if (timer.repeat) {
-      repeatButton.classList.add("repeat-active");
-      repeatButton.title = "Repeat on";
-    } else {
-      repeatButton.title = "Repeat off";
-    }
+    if (timer.repeat) repeatButton.classList.add("repeat-active");
+    repeatButton.title = !timer.repeat ? "Repeat off" : timer.repeatRuns ?
+      (timer.finished ? timer.repeatRuns + " total runs on restart" : timer.repeatRemaining + " of " + timer.repeatRuns + " runs left") : "Repeat forever";
+    repeatButton.setAttribute("aria-label",repeatButton.title + " for " + timer.name);
+    repeatButton.setAttribute("aria-pressed",String(timer.repeat));
   });
 
+  renderHuntPause(now);
   document.getElementById("runningCount").textContent = String(runningCount);
   document.getElementById("finishedCount").textContent = String(finishedCount);
   document.getElementById("presetBoardEmpty").hidden = huntCompact || ITEMS.length > 0;
-  document.getElementById("timerEmpty").hidden = huntCompact || !runningOnly || runningCount + pausedCount > 0 || ITEMS.length === 0;
+  document.getElementById("timerEmpty").hidden = huntCompact || !runningOnly || visibleCount > 0 || ITEMS.length === 0;
+  document.getElementById("loadoutTimersEmpty").hidden = huntCompact || !loadoutOnly || visibleCount > 0 || ITEMS.length === 0;
   document.getElementById("compactTimerEmpty").hidden = !huntCompact || pinnedCount > 0;
   Object.keys(timerBoards).forEach(function(id) {
     if (id === currentTimerBoard) return;
@@ -2366,6 +3066,7 @@ function updateCountdowns() {
   });
   if (changed) renderTimers();
   if (due) requestTimerExpirations();
+  tickAlertSnoozes(now);
 }
 setInterval(updateCountdowns, 250);
 document.addEventListener("visibilitychange", function() {
@@ -2673,7 +3374,7 @@ function addLibraryPreset(preset, button) {
     return;
   }
   buildInventory();
-  if (runningOnly) selectTimerFilter(false);
+  if (runningOnly || loadoutOnly) selectTimerFilter(false);
   else renderTimers();
   button.disabled = true;
   button.textContent = "Added";
@@ -3015,6 +3716,7 @@ function installFamiliarPairMenu(panel, details, item) {
           runId:timerUndoToken(), undoTag:timerUndoToken()
         };
       });
+      items.forEach(function(match) { primeTimerRepeat(board[match.key],board[match.key]); });
       persistTimerKeys(items.map(function(match) { return match.key; }),latest,id);
       refreshTimerUndo(startedAt);
       details.open = false;
@@ -3056,12 +3758,21 @@ function installTimerOptions(card,item) {
   },{once:true});
   var sound = card.querySelector(".sound-select");
   var soundLabel = document.createElement("span");
-  soundLabel.textContent = "Finish sound";
+  soundLabel.textContent = "Alert sound";
   panel.append(soundLabel,sound);
   var editRow = card.querySelector(".timer-edit-row");
   var warning = card.querySelector(".early-warning-select");
   if (editRow) panel.append(editRow);
   else if (warning) panel.append(warning);
+  var exact = document.createElement("button");
+  exact.type = "button";
+  exact.textContent = "Set time left";
+  exact.setAttribute("aria-label","Set time left for " + item.name);
+  exact.className = "timer-exact-btn";
+  exact.addEventListener("click",function() { openExactTimer(item.key,details); });
+  panel.append(exact);
+  installTimerRepeatMenu(panel,card,item);
+  summary.addEventListener("click",function() { syncRepeatMenu(card,panel.querySelector(".timer-repeat-menu")); });
   installFamiliarPairMenu(panel,details,item);
   details.append(summary,panel);
   card.append(details);
@@ -3479,6 +4190,9 @@ function readHuntBackupSettings() {
       warnings:JSON.parse(localStorage.getItem(huntBackupKeys.warnings)) || {},
       loadouts:readHuntLoadouts(),
       dashboardLayout:readDashboardLayout(),
+      timerGroups:readTimerGroups(),
+      repeatModes:captureRepeatModes(),
+      popoutRunningOnly:popoutRunningOnlyEnabled(),
       dashboardDisplay:readDashboardDisplay(),
       boardLoadoutPins:Object.fromEntries(boardIds().map(function(id) { return [id,readBoardLoadoutPinState(id)]; }))
     };
@@ -3518,15 +4232,60 @@ function validatedHuntBackup(input, knownTimers, characterIds) {
     Object.keys(input.boardLoadoutPins).forEach(function(id) {
       if (id !== "shared" && !characterIds.has(id)) return;
       var state = cleanBoardLoadoutPinState(input.boardLoadoutPins[id],loadouts || [],knownTimers);
-      if (state.active || Object.keys(state.pins).length) boardLoadoutPins[id] = state;
+      if (state.active || Object.keys(state.pins).length || Object.keys(state.orders).length) boardLoadoutPins[id] = state;
     });
   }
   return {
     pins:knownPins(input.pins), boardPins:boardPins, boardLoadoutPins:boardLoadoutPins,
     compact:input.compact, warnings:warnings, loadouts:loadouts,
     dashboardLayout:input.dashboardLayout === undefined ? undefined : normalizeDashboardLayout(input.dashboardLayout),
+    popoutRunningOnly:typeof input.popoutRunningOnly === "boolean" ? input.popoutRunningOnly : undefined,
+    repeatModes:validateRepeatModes(input.repeatModes,knownTimers,characterIds),
+    timerGroups:input.timerGroups === undefined ? undefined : normalizeTimerGroups(input.timerGroups,knownTimers),
     dashboardDisplay:input.dashboardDisplay === undefined ? undefined : normalizeDashboardDisplay(input.dashboardDisplay)
   };
+}
+function validBossBackupId(value) {
+  return typeof value === "string" && value.trim().length > 0 && value.length <= 200 && !/[\u0000-\u001f\u007f]/.test(value);
+}
+function validBossBackupStamp(value) {
+  return Number.isSafeInteger(value) && value >= 0 && value < 8640000000000000;
+}
+function validateBossBackup(input, characterIds) {
+  if (input === undefined) return undefined;
+  const malformed = "The backup contains invalid boss rotation or note data.";
+  backupCheck(backupObject(input) && input.version === 1 && backupObject(input.boards),malformed);
+  const boards = Object.create(null);
+  for (const [boardId,data] of Object.entries(input.boards)) {
+    backupCheck(boardId === "shared" || characterIds.has(boardId),malformed);
+    backupCheck(backupObject(data) && Array.isArray(data.tracked) && backupObject(data.notes),malformed);
+    const tracked = [], bosses = new Set(), notes = Object.create(null);
+    for (const entry of data.tracked) {
+      backupCheck(Array.isArray(entry) && entry.length === 2 && validBossBackupId(entry[0]) &&
+        !bosses.has(entry[0]) && validBossBackupStamp(entry[1]),malformed);
+      bosses.add(entry[0]);tracked.push([entry[0],entry[1]]);
+    }
+    for (const [id,note] of Object.entries(data.notes)) {
+      backupCheck(validBossBackupId(id) && typeof note === "string" && note.length <= 240,malformed);
+      if (note.trim()) notes[id]=note;
+    }
+    boards[boardId]={tracked,notes};
+  }
+  return {version:1,boards};
+}
+function bossBackupStorageChanges(data) {
+  const rotationPrefix="tibiaBossRotationV1:", notePrefix="tibiaBossNotesV1:";
+  const incoming=new Map();
+  for (const [id,board] of Object.entries(data.boards)) {
+    incoming.set(rotationPrefix+id,JSON.stringify(board.tracked));
+    incoming.set(notePrefix+id,JSON.stringify(board.notes));
+  }
+  for (const k of Object.keys(localStorage)) {
+    if (incoming.has(k)) continue;
+    if (k.startsWith(rotationPrefix)) incoming.set(k,"[]");
+    else if (k.startsWith(notePrefix)) incoming.set(k,"{}");
+  }
+  return Array.from(incoming);
 }
 function validatedBackup(backup) {
   backupCheck(backupObject(backup) && backup.format === "TibiaTimersBackup", "Choose a TibiaTimers backup JSON file.");
@@ -3554,8 +4313,8 @@ function validatedBackup(backup) {
     if (!knownTimers.has(key)) return;
     var sound = settings.sounds[key];
     backupCheck(backupObject(sound) &&
-      (sound.mode === "custom" ? backupMedia(sound.value) :
-        sound.mode === "preset" && ALERTS.some(function(item) { return item.file === sound.value; })), "The backup contains an invalid sound setting.");
+      (isSilentTimerSetting(sound) || (sound.mode === "custom" ? backupMedia(sound.value) :
+        sound.mode === "preset" && ALERTS.some(function(item) { return item.file === sound.value; }))), "The backup contains an invalid sound setting.");
     sounds[key] = {mode:sound.mode, value:sound.value};
   });
   var characterIds = new Set();
@@ -3580,6 +4339,7 @@ function validatedBackup(backup) {
   return {
     customTimers:customTimers, sounds:sounds, theme:settings.theme,
     hunt:validatedHuntBackup(settings.hunt, knownTimers, characterIds),
+    bossData:validateBossBackup(settings.bossData,characterIds),
     volume:settings.volume, serverSaveWarning:settings.serverSaveWarning,
     dailies:{
       selected:characterIds.has(settings.dailies.selected) ? settings.dailies.selected : (characters[0] ? characters[0].id : ""),
@@ -3616,7 +4376,8 @@ document.getElementById("backupDownload").addEventListener("click", function() {
       settings:{
         customTimers:customTimers, sounds:savedSoundSettings, theme:document.documentElement.dataset.theme,
         volume:Math.min(1, Math.max(0, alertVolume)), serverSaveWarning:resetWarning.checked, dailies:dailyData,
-        hunt:readHuntBackupSettings()
+        hunt:readHuntBackupSettings(),
+        bossData:window.captureBossBackup()
       }
     };
     backup.settings = validatedBackup(backup);
@@ -3660,6 +4421,14 @@ backupUpload.addEventListener("change", async function() {
     if (data.hunt) backupPreview.textContent += " · " + backupCount(data.hunt.pins.length, "pinned timer") +
       " · " + backupCount(Object.keys(data.hunt.warnings).length, "early warning");
     if (data.hunt && data.hunt.loadouts) backupPreview.textContent += " · " + backupCount(data.hunt.loadouts.length, "loadout");
+    if (data.bossData) {
+      var bossBoards = Object.values(data.bossData.boards);
+      var tracked = bossBoards.reduce(function(total,board) { return total+board.tracked.length; },0);
+      var notes = bossBoards.reduce(function(total,board) { return total+Object.keys(board.notes).length; },0);
+      backupPreview.textContent += " · " + (tracked + (tracked === 1 ? " tracked boss" : " tracked bosses")) + " · " + backupCount(notes,"boss note");
+    } else {
+      backupPreview.textContent += " · Boss data not included; existing boss data will be kept.";
+    }
     backupPending = data;
     backupPreview.hidden = backupWarning.hidden = backupRestore.hidden = false;
   } catch (error) {
@@ -3685,6 +4454,17 @@ function writeBackupSettings(settings) {
     [huntBackupKeys.warnings, JSON.stringify(settings.hunt.warnings)]
   );
   if (settings.hunt?.dashboardLayout) changes.push([dashboardLayoutKey,JSON.stringify(settings.hunt.dashboardLayout)]);
+  if (typeof settings.hunt?.popoutRunningOnly === "boolean") changes.push([popoutRunningOnlyKey,settings.hunt.popoutRunningOnly ? "1" : "0"]);
+  if (settings.hunt?.repeatModes) {
+    var ids = new Set(Object.keys(settings.hunt.repeatModes));
+    Object.keys(localStorage).forEach(function(key) {
+      if (key.startsWith(timerRepeatSettingsKey)) ids.add(key.slice(timerRepeatSettingsKey.length));
+    });
+    ids.forEach(function(id) {
+      changes.push([timerRepeatSettingsKey + id,JSON.stringify(settings.hunt.repeatModes[id] || {})]);
+    });
+  }
+  if (settings.hunt?.timerGroups) changes.push([timerGroupsKey,JSON.stringify(settings.hunt.timerGroups)]);
   if (settings.hunt?.dashboardDisplay) changes.push([dashboardDisplayKey,JSON.stringify(settings.hunt.dashboardDisplay)]);
   if (settings.hunt) {
     var byStorageKey = Object.create(null);
@@ -3705,6 +4485,7 @@ function writeBackupSettings(settings) {
     loadoutBoards.forEach(function(id) { changes.push([boardLoadoutPinKey(id),JSON.stringify(loadoutPins[id] || {})]); });
   }
   if (settings.hunt && settings.hunt.loadouts) changes.push([huntLoadoutsKey,JSON.stringify(settings.hunt.loadouts)]);
+  if (settings.bossData) changes.push(...bossBackupStorageChanges(settings.bossData));
   writeStorageChanges(changes,"Could not save this backup. Your previous settings were kept.","Restore was interrupted. Reload to check what was saved.");
 }
 function writeStorageChanges(changes, retainedMessage, failedMessage) {
@@ -3759,12 +4540,16 @@ var boardLoadoutPinsPrefix = "tibiaLoadoutPinsV1:";
 function boardLoadoutPinKey(boardId) { return boardLoadoutPinsPrefix + boardId; }
 function cleanBoardLoadoutPinState(value,loadouts,known) {
   var ids = new Set(loadouts.map(function(item) { return item.id; }));
-  var result = {active:"", pins:Object.create(null)};
+  var result = {active:"", pins:Object.create(null), orders:Object.create(null)};
   if (!backupObject(value)) return result;
   if (ids.has(value.active)) result.active = value.active;
   if (backupObject(value.pins)) ids.forEach(function(id) {
     var pins = value.pins[id];
     if (Array.isArray(pins)) result.pins[id] = Array.from(new Set(pins.filter(function(key) { return known.has(key); })));
+  });
+  if (backupObject(value.orders)) ids.forEach(function(id) {
+    var order = value.orders[id];
+    if (Array.isArray(order)) result.orders[id] = Array.from(new Set(order.filter(function(key) { return known.has(key); })));
   });
   return result;
 }
@@ -3797,8 +4582,8 @@ function normalizeLoadoutSetup(input, known) {
   if (backupObject(input.sounds)) Object.keys(input.sounds).forEach(function(key) {
     var sound = input.sounds[key];
     if (!known.has(key) || !backupObject(sound)) return;
-    if (sound.mode === "custom" ? backupMedia(sound.value) :
-        sound.mode === "preset" && ALERTS.some(function(item) { return item.file === sound.value; })) {
+    if (isSilentTimerSetting(sound) || (sound.mode === "custom" ? backupMedia(sound.value) :
+        sound.mode === "preset" && ALERTS.some(function(item) { return item.file === sound.value; }))) {
       cleaned.sounds[key] = {mode:sound.mode,value:sound.value};
     }
   });
@@ -3816,6 +4601,8 @@ function normalizeHuntLoadouts(input, known) {
     names.add(key);
     var record = {id:item.id,name:name,setup:item.portable === true ? normalizeSharedLoadoutSetup(item.setup) : normalizeLoadoutSetup(item.setup,known)};
     if (item.portable === true) record.portable = true;
+    if (Array.isArray(item.roster)) record.roster = Array.from(new Set(item.roster.filter(backupId)));
+    if (backupId(item.startGroup)) record.startGroup = item.startGroup;
     normalized.push(record);
   });
   return normalized;
@@ -3835,6 +4622,8 @@ function renderLoadoutControls(selected) {
   var active = huntLoadouts.find(function(item) { return item.id === activeId; });
   var placeholder = new Option(active ? "Pins: " + active.name : "Apply loadout…","");
   huntLoadoutQuick.replaceChildren(placeholder);
+  if (active) huntLoadoutQuick.add(new Option("Leave loadout (dashboard order)","!dashboard"));
+  huntLoadoutQuick.title = active ? "Timer order and pins save to " + active.name + " on this board" : "Choose a loadout";
   var previous = selected || huntLoadoutEdit.value;
   huntLoadoutEdit.replaceChildren();
   huntLoadouts.forEach(function(item) {
@@ -3844,6 +4633,12 @@ function renderLoadoutControls(selected) {
   if (huntLoadouts.some(function(item) { return item.id === previous; })) huntLoadoutEdit.value = previous;
   huntLoadoutManage.hidden = huntLoadoutQuick.hidden = huntLoadouts.length === 0;
   sharedLoadoutExportButton.disabled = huntLoadouts.length === 0;
+  activeTimerLoadout = active || null;
+  window.refreshHuntStartControls?.();
+  if (!activeTimerLoadout) loadoutOnly = false;
+  showTimerFilterControls();
+  document.dispatchEvent(new Event("tibia-loadout-order-context"));
+  renderTimers();
 }
 function saveLoadoutList(next, selected, extraChanges) {
   try {
@@ -3970,13 +4765,29 @@ huntLoadoutName.addEventListener("keydown",function(event) {
 document.getElementById("huntLoadoutApply").addEventListener("click",function() { applyHuntLoadout(selectedHuntLoadout()); });
 huntLoadoutQuick.addEventListener("change",function() {
   var id = huntLoadoutQuick.value;
+  if (id === "!dashboard") {
+    var state = readBoardLoadoutPinState(currentTimerBoard);
+    state.active = "";
+    try {
+      localStorage.setItem(boardLoadoutPinKey(currentTimerBoard),JSON.stringify(state));
+      loadoutNotice("Using dashboard order. Your current pins and timers are unchanged.");
+    } catch (error) {
+      loadoutNotice("Could not switch to dashboard order.");
+    }
+    renderLoadoutControls();
+    return;
+  }
   applyHuntLoadout(huntLoadouts.find(function(item) { return item.id === id; }));
 });
 document.getElementById("huntLoadoutUpdate").addEventListener("click",function() {
   var selected = selectedHuntLoadout();
   if (!selected) return;
   var next = huntLoadouts.map(function(item) {
-    return item.id === selected.id ? {id:item.id,name:item.name,setup:captureHuntSetup()} : item;
+    if (item.id !== selected.id) return item;
+    var renewed = {id:item.id,name:item.name,setup:captureHuntSetup()};
+    if (Array.isArray(item.roster)) renewed.roster = item.roster.slice();
+    if (item.startGroup) renewed.startGroup = item.startGroup;
+    return renewed;
   });
   var loadoutPins = readBoardLoadoutPinState(currentTimerBoard);
   delete loadoutPins.pins[selected.id];
@@ -4005,26 +4816,66 @@ window.addEventListener("storage",function(event) {
 });
 
 var huntLoadoutRename = document.getElementById("huntLoadoutRename");
+var huntLoadoutDuplicate = document.getElementById("huntLoadoutDuplicate");
+var huntLoadoutRenameSave = document.getElementById("huntLoadoutRenameSave");
+var huntLoadoutRenameCancel = document.getElementById("huntLoadoutRenameCancel");
 var huntLoadoutRenameEditor = document.getElementById("huntLoadoutRenameEditor");
 var huntLoadoutRenameName = document.getElementById("huntLoadoutRenameName");
 var renamingLoadoutId = "";
+var duplicatingLoadout = false;
 
 function closeHuntLoadoutRename(restoreFocus) {
+  var returnButton = duplicatingLoadout ? huntLoadoutDuplicate : huntLoadoutRename;
   renamingLoadoutId = "";
+  duplicatingLoadout = false;
   huntLoadoutRenameEditor.hidden = true;
   huntLoadoutRenameName.value = "";
-  if (restoreFocus && huntLoadoutsDialog.open && !huntLoadoutManage.hidden) huntLoadoutRename.focus();
+  if (restoreFocus && huntLoadoutsDialog.open && !huntLoadoutManage.hidden) returnButton.focus();
 }
-huntLoadoutRename.addEventListener("click",function() {
+function openHuntLoadoutNameEditor(duplicate) {
+  closeLoadoutTimerEditor(false);
   var selected = selectedHuntLoadout();
   if (!selected) return;
+  if (duplicate && huntLoadouts.length >= huntLoadoutLimit) {
+    loadoutNotice("You can save up to " + huntLoadoutLimit + " loadouts.");
+    return;
+  }
   renamingLoadoutId = selected.id;
-  huntLoadoutRenameName.value = selected.name;
+  duplicatingLoadout = duplicate;
+  huntLoadoutRenameSave.textContent = duplicate ? "Save copy" : "Save name";
+  huntLoadoutRenameCancel.textContent = duplicate ? "Cancel copy" : "Cancel rename";
+  huntLoadoutRenameName.value = duplicate ? unusedSharedLoadoutName(selected.name.slice(0,35).trimEnd() + " copy",huntLoadouts) : selected.name;
   huntLoadoutRenameEditor.hidden = false;
   loadoutNotice("");
   huntLoadoutRenameName.focus();
   huntLoadoutRenameName.select();
-});
+}
+huntLoadoutRename.addEventListener("click",function() { openHuntLoadoutNameEditor(false); });
+huntLoadoutDuplicate.addEventListener("click",function() { openHuntLoadoutNameEditor(true); });
+function duplicateHuntLoadout(selected,name) {
+  if (huntLoadouts.length >= huntLoadoutLimit) {
+    loadoutNotice("You can save up to " + huntLoadoutLimit + " loadouts.");
+    return;
+  }
+  var id = dailyId();
+  // Copy the saved template (including portable metadata), not the active timers' settings.
+  var copy = Object.assign({},selected,{id:id,name:name,setup:JSON.parse(JSON.stringify(selected.setup))});
+  if (Array.isArray(selected.roster)) copy.roster = selected.roster.slice();
+  var changes = [];
+  boardIds().forEach(function(boardId) {
+    var state = readBoardLoadoutPinState(boardId);
+    var hasPins = Object.hasOwn(state.pins,selected.id);
+    var hasOrder = Object.hasOwn(state.orders,selected.id);
+    if (!hasPins && !hasOrder) return;
+    if (hasPins) state.pins[id] = state.pins[selected.id].slice();
+    if (hasOrder) state.orders[id] = state.orders[selected.id].slice();
+    changes.push([boardLoadoutPinKey(boardId),JSON.stringify(state)]);
+  });
+  if (saveLoadoutList(huntLoadouts.concat([copy]),id,changes)) {
+    closeHuntLoadoutRename(true);
+    loadoutNotice("Saved " + name + " without applying it.");
+  }
+}
 function commitHuntLoadoutRename() {
   var selected = huntLoadouts.find(function(item) { return item.id === renamingLoadoutId; });
   if (!selected) {
@@ -4039,12 +4890,13 @@ function commitHuntLoadoutRename() {
     return;
   }
   if (huntLoadouts.some(function(item) {
-    return item.id !== selected.id && item.name.toLowerCase() === name.toLowerCase();
+    return (duplicatingLoadout || item.id !== selected.id) && item.name.toLowerCase() === name.toLowerCase();
   })) {
     loadoutNotice("A different loadout already uses that name.");
     huntLoadoutRenameName.focus();
     return;
   }
+  if (duplicatingLoadout) { duplicateHuntLoadout(selected,name); return; }
   var next = huntLoadouts.map(function(item) {
     return item.id === selected.id ? Object.assign({},item,{name:name}) : item;
   });
@@ -4075,6 +4927,71 @@ huntLoadoutsDialog.addEventListener("close",function() { closeHuntLoadoutRename(
 huntLoadoutEdit.addEventListener("change",function() { closeHuntLoadoutRename(false); loadoutNotice(""); });
 
 
+var huntLoadoutEditTimers = document.getElementById("huntLoadoutEditTimers");
+var huntLoadoutTimerEditor = document.getElementById("huntLoadoutTimerEditor");
+var huntLoadoutAllMembers = document.getElementById("huntLoadoutAllMembers");
+var huntLoadoutMembers = document.getElementById("huntLoadoutMembers");
+var editingLoadoutRosterId = "";
+function closeLoadoutTimerEditor(focus) {
+  if (!editingLoadoutRosterId) return;
+  editingLoadoutRosterId = "";
+  huntLoadoutTimerEditor.hidden = true;
+  huntLoadoutEditTimers.setAttribute("aria-expanded","false");
+  if (focus && huntLoadoutsDialog.open && !huntLoadoutManage.hidden) huntLoadoutEditTimers.focus();
+}
+function syncLoadoutMemberControls() {
+  huntLoadoutMembers.querySelectorAll("input").forEach(function(input) { input.disabled = huntLoadoutAllMembers.checked; });
+}
+huntLoadoutEditTimers.addEventListener("click",function() {
+  var selected = selectedHuntLoadout();
+  if (!selected) return;
+  closeHuntLoadoutRename(false);
+  editingLoadoutRosterId = selected.id;
+  var roster = Array.isArray(selected.roster) ? new Set(selected.roster) : null;
+  huntLoadoutAllMembers.checked = !roster;
+  huntLoadoutMembers.replaceChildren();
+  ITEMS.forEach(function(item) {
+    var label = document.createElement("label");
+    var input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = item.key;
+    input.checked = !roster || roster.has(item.key);
+    label.append(input,item.name);
+    huntLoadoutMembers.append(label);
+  });
+  if (!ITEMS.length) huntLoadoutMembers.textContent = "No timers installed yet.";
+  syncLoadoutMemberControls();
+  huntLoadoutTimerEditor.hidden = false;
+  huntLoadoutEditTimers.setAttribute("aria-expanded","true");
+  loadoutNotice("");
+  huntLoadoutAllMembers.focus();
+});
+huntLoadoutAllMembers.addEventListener("change",syncLoadoutMemberControls);
+document.getElementById("huntLoadoutTimersSave").addEventListener("click",function() {
+  var item = huntLoadouts.find(function(entry) { return entry.id === editingLoadoutRosterId; });
+  if (!item) { closeLoadoutTimerEditor(true); loadoutNotice("That loadout is no longer available."); return; }
+  var updated = Object.assign({},item);
+  if (huntLoadoutAllMembers.checked) delete updated.roster;
+  else {
+    var boxes = Array.from(huntLoadoutMembers.querySelectorAll("input"));
+    var listed = new Set(boxes.map(function(box) { return box.value; }));
+    updated.roster = (item.roster || []).filter(function(key) { return !listed.has(key); }).concat(
+      boxes.filter(function(box) { return box.checked; }).map(function(box) { return box.value; }));
+  }
+  if (saveLoadoutList(huntLoadouts.map(function(entry) { return entry.id === item.id ? updated : entry; }),item.id)) {
+    closeLoadoutTimerEditor(true);
+    loadoutNotice("Saved timers for " + item.name + ".");
+  }
+});
+document.getElementById("huntLoadoutTimersCancel").addEventListener("click",function() { closeLoadoutTimerEditor(true); loadoutNotice(""); });
+huntLoadoutEdit.addEventListener("change",function() { closeLoadoutTimerEditor(false); });
+huntLoadoutsDialog.addEventListener("close",function() { closeLoadoutTimerEditor(false); });
+huntLoadoutsDialog.addEventListener("cancel",function(event) {
+  if (!editingLoadoutRosterId) return;
+  event.preventDefault();
+  closeLoadoutTimerEditor(true);
+  loadoutNotice("");
+});
 var sharedLoadoutFormat = "TibiaTimersHuntLoadout";
 var sharedLoadoutFileLimit = 64 * 1024;
 var sharedLoadoutExportButton = document.getElementById("huntLoadoutExport");
@@ -4095,7 +5012,7 @@ function normalizeSharedLoadoutSetup(input) {
     if (!portableWarnLead(key, setup.warnings[key])) delete setup.warnings[key];
   });
   Object.keys(setup.sounds).forEach(function(key) {
-    if (setup.sounds[key].mode !== "preset") delete setup.sounds[key];
+    if (setup.sounds[key].mode !== "preset" && !isSilentTimerSetting(setup.sounds[key])) delete setup.sounds[key];
   });
   return setup;
 }
@@ -4136,8 +5053,8 @@ function validateSharedLoadoutFile(raw) {
   })) throw new Error("The file contains an invalid timer warning.");
   if (!Object.keys(setup.sounds).every(function(key) {
     var sound = setup.sounds[key];
-    return known.has(key) && validShareKeys(sound,["mode","value"]) && sound.mode === "preset" &&
-      ALERTS.some(function(item) { return item.file === sound.value; });
+    return known.has(key) && validShareKeys(sound,["mode","value"]) && (isSilentTimerSetting(sound) ||
+      (sound.mode === "preset" && ALERTS.some(function(item) { return item.file === sound.value; })));
   })) throw new Error("The file contains an unsupported sound. Use built-in alerts only.");
   return {name:raw.name.trim(),setup:normalizeSharedLoadoutSetup(setup)};
 }
@@ -4212,10 +5129,228 @@ renderLoadoutControls();
   const panel = document.getElementById("bossRotationPanel");
   const rotationList = document.getElementById("bossRotationList");
   const rotationStatus = document.getElementById("bossRotationStatus");
+  const notesPrefix="tibiaBossNotesV1:", noteCache=new Map();
+  const noteDialog=document.getElementById("bossNoteDialog"), noteField=document.getElementById("bossNoteText");
+  const noteStatus=document.getElementById("bossNoteStatus");
+  let editingNote=null;
+  function readBossNotes(board) {
+    const raw=JSON.parse(localStorage.getItem(notesPrefix+board));
+    if (raw!==null && (!raw || typeof raw!=="object" || Array.isArray(raw))) throw Error("Invalid notes");
+    const result=Object.create(null);
+    if (raw) for (const [id,text] of Object.entries(raw)) {
+      if (typeof text==="string" && text.length<=240 && text.trim()) result[id]=text;
+    }
+    return result;
+  }
+  function bossNotes(board) {
+    if (!noteCache.has(board)) {
+      try {noteCache.set(board,readBossNotes(board));}
+      catch (_) {noteCache.set(board,Object.create(null));}
+    }
+    return noteCache.get(board);
+  }
+  function openBossNote(boss,board) {
+    if (board!==currentTimerBoard || singleBoard.hidden || !current().has(boss[0])) return;
+    let original="";
+    try {original=readBossNotes(board)[boss[0]] || "";}
+    catch (_) {notice(rotationStatus,"Could not read notes for this board.");return;}
+    editingNote={board,boss,original};
+    noteField.value=original;
+    document.getElementById("bossNoteContext").textContent=boss[1]+" · "+boardName(board);
+    notice(noteStatus,"");noteDialog.showModal();noteField.focus();
+  }
+  document.getElementById("bossNoteCancel").addEventListener("click",()=>noteDialog.close());
+  noteDialog.addEventListener("close",()=>{
+    if (noteDialog.open || !editingNote) return;
+    const former=editingNote;editingNote=null;
+    if (former.board!==currentTimerBoard || !panel.open || singleBoard.hidden) return;
+    const row=Array.from(rotationList.children).find(el=>el.dataset.boss===former.boss[0]);
+    (row?.querySelector(".boss-note-button") || document.getElementById("bossPickerOpen")).focus({preventScroll:true});
+  });
+  document.getElementById("bossNoteForm").addEventListener("submit",event=>{
+    event.preventDefault();
+    if (!noteDialog.open || !editingNote) return;
+    const {board,boss,original}=editingNote, id=boss[0];
+    if (board!==currentTimerBoard || !read(board).has(id)) {
+      notice(noteStatus,"This boss is no longer tracked on this board.");return;
+    }
+    const value=noteField.value.trim();
+    if (value.length>240) {notice(noteStatus,"Use 240 characters or fewer.");return;}
+    try {
+      const latest=readBossNotes(board);
+      if ((latest[id] || "")!==original) {notice(noteStatus,"This note changed in another tab. Close and reopen it before saving.");return;}
+      if (value) latest[id]=value;
+      else delete latest[id];
+      if (Object.keys(latest).length) localStorage.setItem(notesPrefix+board,JSON.stringify(latest));
+      else localStorage.removeItem(notesPrefix+board);
+      noteCache.set(board,latest);
+      noteDialog.close();refresh(true);
+      notice(rotationStatus,value?"Saved note for "+boss[1]+".":"Cleared note for "+boss[1]+".");
+    } catch (_) {notice(noteStatus,"Could not save this note. Your previous note is unchanged.");}
+  });
+  const copyOpen=document.getElementById("bossCopyOpen");
+  const copyDialog=document.getElementById("bossCopyDialog");
+  const copyTarget=document.getElementById("bossCopyTarget");
+  const copyPreview=document.getElementById("bossCopyPreview");
+  const copyStatus=document.getElementById("bossCopyStatus");
+  const copySubmit=document.getElementById("bossCopySubmit");
+  let copyFrom="", copyPreviewSignature="";
+  function copyTargets(board) {return dailyData.characters.filter(character=>character.id!==board && character.id!=="shared");}
+  // Read the raw target records, preserving even currently unknown bosses unchanged.
+  function rosterRaw(board) {
+    const raw=localStorage.getItem(key(board));
+    const entries=raw===null ? [] : JSON.parse(raw);
+    if(!Array.isArray(entries) || entries.some(entry=>!Array.isArray(entry) || typeof entry[0]!=="string")) throw Error("Invalid roster");
+    return entries;
+  }
+  function copyPlan(target) {
+    if(!copyTargets(copyFrom).some(character=>character.id===target)) return null;
+    const keys=Array.from(new Set(rosterRaw(copyFrom).filter(entry=>byId.has(entry[0]) && Number.isSafeInteger(entry[1]) && entry[1]>=0 && entry[1]<8640000000000000).map(entry=>entry[0])));
+    const destination=rosterRaw(target), already=new Set(destination.map(entry=>entry[0]));
+    const missing=keys.filter(id=>!already.has(id));
+    return {destination,missing,skipped:keys.length-missing.length,signature:JSON.stringify([target,missing,keys.length-missing.length])};
+  }
+  function showCopyPlan(plan) {
+    copyPreviewSignature=plan?.signature || "";
+    copySubmit.disabled=!plan || !plan.missing.length;
+    if(!plan) {copyPreview.textContent="Choose a character to preview the copy.";return;}
+    if(!plan.missing.length) {
+      copyPreview.textContent=plan.skipped ? "This character already tracks every boss on the source board." : "There are no bosses to copy from this board.";
+      return;
+    }
+    const names=plan.missing.slice(0,5).map(id=>byId.get(id)[1]).join(", ");
+    const extra=plan.missing.length>5 ? " and "+(plan.missing.length-5)+" more" : "";
+    copyPreview.textContent=plan.missing.length+" to add: "+names+extra+". "+plan.skipped+" already tracked.";
+  }
+  copyOpen.addEventListener("click",()=>{
+    const targets=copyTargets(currentTimerBoard);
+    if(!targets.length || !current().size) return;
+    copyFrom=currentTimerBoard;
+    document.getElementById("bossCopySource").textContent="From: "+boardName(copyFrom);
+    const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="Choose a character";
+    copyTarget.replaceChildren(placeholder,...targets.map(character=>{
+      const option=document.createElement("option");option.value=character.id;option.textContent=character.name;return option;
+    }));
+    copyTarget.value="";
+    notice(copyStatus,"");showCopyPlan(null);copyDialog.showModal();
+  });
+  document.getElementById("bossCopyCancel").addEventListener("click",()=>copyDialog.close());
+  copyDialog.addEventListener("close",()=>{
+    if(copyDialog.open) return;
+    if(copyFrom===currentTimerBoard && !singleBoard.hidden && panel.open) {
+      (copyOpen.disabled ? document.getElementById("bossPickerOpen") : copyOpen).focus({preventScroll:true});
+    }
+    copyFrom="";copyPreviewSignature="";
+  });
+  copyTarget.addEventListener("change",()=>{
+    notice(copyStatus,"");
+    try {showCopyPlan(copyPlan(copyTarget.value));}
+    catch (_) {showCopyPlan(null);notice(copyStatus,"Could not read one of the boss lists. Nothing was changed.");}
+  });
+  document.getElementById("bossCopyForm").addEventListener("submit",event=>{
+    event.preventDefault();
+    if(!copyDialog.open || copyFrom!==currentTimerBoard || singleBoard.hidden) return;
+    const target=copyTarget.value;
+    let plan;
+    try {plan=copyPlan(target);}
+    catch (_) {showCopyPlan(null);notice(copyStatus,"Could not read one of the boss lists. Nothing was changed.");return;}
+    if(!plan || copyPreviewSignature!==plan.signature) {
+      showCopyPlan(plan);
+      notice(copyStatus,plan ? "A boss list changed. Review the updated preview before copying." : "That character is no longer available. Nothing was changed.");
+      return;
+    }
+    if(!plan.missing.length) return;
+    try {localStorage.setItem(key(target),JSON.stringify(plan.destination.concat(plan.missing.map(id=>[id,0]))));}
+    catch (_) {notice(copyStatus,"Could not save the target boss list. Nothing was changed.");return;}
+    fixedCache.delete(target);
+    notice(rotationStatus,"Copied "+plan.missing.length+(plan.missing.length===1 ? " boss to " : " bosses to ")+boardName(target)+". "+plan.skipped+" already tracked.");
+    copyDialog.close();refresh(false);
+  });
+  const backdateDialog=document.getElementById("bossBackdateDialog");
+  const backdateMinutes=document.getElementById("bossBackdateMinutes");
+  const backdateStatus=document.getElementById("bossBackdateStatus");
+  let backdate=null;
+  function restoreBackdateFocus(boss) {
+    const row=Array.from(rotationList.children).find(el=>el.dataset.boss===boss[0]);
+    const resume=row?.querySelector(".boss-backdate") || document.getElementById("bossReadyOnly") || document.getElementById("bossPickerOpen");
+    if(panel.open) resume.focus({preventScroll:true});
+  }
+  function openBackdate(boss,stamp,board) {
+    if(board!==currentTimerBoard) return;
+    backdate={boss,stamp,board};
+    backdateMinutes.value="";
+    notice(backdateStatus,"");
+    document.getElementById("bossBackdateInfo").textContent=boss[1]+" · "+boardName(board)+" · "+boss[2]+"h replay cooldown. This updates your tracked timer, not the game.";
+    backdateDialog.showModal();
+  }
+  document.getElementById("bossBackdateCancel").addEventListener("click",()=>backdateDialog.close());
+  backdateDialog.addEventListener("close",()=>{
+    if(!backdateDialog.open && backdate) {
+      const previous=backdate; backdate=null;
+      if(previous.board===currentTimerBoard) restoreBackdateFocus(previous.boss);
+    }
+  });
+  document.getElementById("bossBackdateForm").addEventListener("submit",event=>{
+    event.preventDefault();
+    if(!backdate || !backdateDialog.open) return;
+    const {boss,stamp,board}=backdate;
+    if(board!==currentTimerBoard) {backdateDialog.close();return;}
+    const minutes=backdateMinutes.valueAsNumber, recorded=Date.now()-minutes*60000;
+    if(!Number.isSafeInteger(minutes)||minutes<1||minutes>525600||!Number.isSafeInteger(recorded)||recorded<=0) {
+      notice(backdateStatus,"Enter a whole number of minutes from 1 to 525600.");
+      return;
+    }
+    let stale=false;
+    const saved=change(board,map=>{
+      if(!map.has(boss[0]) || map.get(boss[0])!==stamp) {stale=true;return false;}
+      map.set(boss[0],recorded);return true;
+    },backdateStatus,"");
+    if(stale) {
+      fixedCache.delete(board);
+      refresh(true);
+      notice(backdateStatus,"This boss changed in another tab. Close this dialog and reopen it to try again.");
+      return;
+    }
+    if(saved) {
+      backdateDialog.close();
+      notice(rotationStatus,"Logged "+boss[1]+" "+minutes+(minutes===1 ? " minute" : " minutes")+" ago.");
+    }
+  });
   const rotationSummary = document.getElementById("bossRotationSummary");
   const otherBoards = document.getElementById("bossOtherBoards");
   const otherBoardButtons = document.getElementById("bossOtherBoardButtons");
   const openPreferenceKey = "tibiaBossRotationOpenV1";
+  const allBoardsKey = "tibiaBossRotationAllBoardsV1";
+  const allBoards = document.getElementById("bossAllBoards");
+  const overview = document.getElementById("bossAllBoardsView");
+  const overviewMessage = document.getElementById("bossAllBoardsMessage");
+  const overviewRoot = document.getElementById("bossAllBoardGroups");
+  const singleBoard = document.getElementById("bossSingleBoardView");
+  let overviewSig = "", overviewNodes = new Map();
+  function useAllBoards() {
+    try { return localStorage.getItem(allBoardsKey)==="1"; }
+    catch (_) { return false; }
+  }
+  allBoards.checked=useAllBoards();
+  function setAllBoards(active) {
+    allBoards.checked=active;
+    try { localStorage.setItem(allBoardsKey,active?"1":"0"); } catch (_) {}
+    refresh(true);
+  }
+  allBoards.addEventListener("change",()=>setAllBoards(allBoards.checked));
+  const readyOnlyKey = "tibiaBossRotationReadyOnlyV1";
+  const readyOnly = document.getElementById("bossReadyOnly");
+  let quickFindBossReveal = "";
+  function readReadyOnly() {
+    try { return localStorage.getItem(readyOnlyKey)==="1"; }
+    catch (_) { return false; }
+  }
+  readyOnly.checked=readReadyOnly();
+  readyOnly.addEventListener("change",()=>{
+    quickFindBossReveal = "";
+    try { localStorage.setItem(readyOnlyKey,readyOnly.checked?"1":"0"); } catch (_) {}
+    refresh(true);
+  });
   let openPreference = "", otherBoardsSignature = "";
   try { openPreference=localStorage.getItem(openPreferenceKey)||""; } catch (error) {}
   const picker = document.getElementById("bossPicker");
@@ -4316,7 +5451,19 @@ renderLoadoutControls();
     const row=document.createElement("li"); row.className="daily-row boss-rotation-row"; row.dataset.boss=boss[0];
     const main=document.createElement("div"); main.className="daily-row-info";
     main.append(source(boss));
-    const status=document.createElement("span"); main.append(status); timeLabels.push({boss,stamp,status});
+    const status=document.createElement("span"), meta=document.createElement("div");
+    meta.className="boss-note-meta";
+    const note=bossNotes(board)[boss[0]];
+    const pencil=button("✎",(note?"Edit":"Add")+" note for "+boss[1],()=>openBossNote(boss,board));
+    pencil.title=note?"Edit boss note":"Add boss note";
+    pencil.className="boss-note-button";pencil.toggleAttribute("data-has-note",Boolean(note));
+    meta.append(status,pencil);main.append(meta);timeLabels.push({boss,stamp,status});
+    if (note) {
+      const preview=document.createElement("span");
+      preview.className="boss-note-preview";
+      preview.textContent=note;preview.title=note;
+      main.append(preview);
+    }
     const artKey=Object.hasOwn(artKeys,boss[0]) && artKeys[boss[0]];
     const art=(artKey && bossTimerSprites["custom-preset-"+artKey]) || boss[4];
     if(art) {
@@ -4346,27 +5493,121 @@ renderLoadoutControls();
         boss[2] ? "Started " + boss[1] + "’s " + boss[2] + "h cooldown." : "Logged " + boss[1] + ". No spawn is predicted.")) {
         const newRow=Array.from(rotationList.children).find(el=>el.dataset.boss===boss[0]);
         if(newRow) newRow.querySelector("button").focus({preventScroll:true});
+        else if(readyOnly.checked) readyOnly.focus({preventScroll:true});
       }
     }),button("×","Remove "+boss[1],()=>{
       if(change(board,map=>map.delete(boss[0]),rotationStatus,"Removed "+boss[1]+" from this board.")) document.getElementById("bossPickerOpen").focus({preventScroll:true});
     }));
+    if(boss[2]) {
+      const earlier=button("↶","Log earlier kill for "+boss[1],()=>openBackdate(boss,stamp,board));
+      earlier.title="Log earlier kill";earlier.className="boss-backdate";
+      actions.insertBefore(earlier,actions.lastElementChild);
+    }
     row.dataset.state=String(sort);
     row.append(main,actions);
     return row;
+  }
+  function allBoardGroups(now) {
+    const groups = [];
+    for (const id of boardIds()) {
+      if (!fixedCache.has(id)) fixedCache.set(id,read(id));
+      let total = 0, next = null;
+      const ready = [];
+      for (const [bossId,stamp] of fixedCache.get(id)) {
+        const boss = byId.get(bossId);
+        if (!boss?.[2]) continue;
+        total++;
+        if (rank(boss,stamp,now)!==1) ready.push(boss);
+        else {
+          const at=stamp+boss[2]*3600000;
+          if (!next || at<next.at) next={boss,at};
+        }
+      }
+      if (!total) continue;
+      ready.sort((a,b)=>a[1].localeCompare(b[1]));
+      groups.push({id,name:boardName(id),total,next,ready});
+    }
+    return groups.sort((a,b)=>b.ready.length-a.ready.length ||
+      (a.next?.at ?? Infinity)-(b.next?.at ?? Infinity) || a.name.localeCompare(b.name));
+  }
+  function renderAllBoardGroups(groups,now) {
+    const hint = groups.length ? "Ready means no active cooldown is recorded." :
+      "No tracked bosses with known cooldowns. Turn off All characters to choose bosses for a board.";
+    if (overviewMessage.textContent!==hint) overviewMessage.textContent=hint;
+    const sig=JSON.stringify(groups.map(group=>[group.id,group.name,group.total,group.next?.at,group.next?.boss[0],group.ready.map(boss=>boss[0])]));
+    if (sig!==overviewSig) {
+      const active=overviewRoot.contains(document.activeElement)?document.activeElement.dataset.overviewOpen:"";
+      const frag=document.createDocumentFragment();
+      overviewNodes=new Map();
+      for (const group of groups) {
+        const card=document.createElement("section"), head=document.createElement("div"), title=document.createElement("h3");
+        const count=document.createElement("p"), next=document.createElement("p");
+        title.textContent=group.name;
+        const open=button("Open board","Open "+group.name+" boss board",()=>{
+          setAllBoards(false);
+          selectTimerBoard(group.id);
+          document.getElementById("bossPickerOpen").focus({preventScroll:true});
+        });
+        open.dataset.overviewOpen=group.id;
+        card.className="boss-overview-board"; card.dataset.overviewBoard=group.id;
+        head.className="boss-overview-heading"; head.append(title,open);
+        count.className="boss-overview-count";
+        count.textContent=group.ready.length+" ready of "+group.total;
+        count.dataset.empty=String(group.ready.length===0);
+        card.append(head,count);
+        if (group.ready.length) {
+          const list=document.createElement("ul");list.className="boss-overview-list";
+          list.setAttribute("aria-label","Ready bosses for "+group.name);
+          for (const boss of group.ready) {
+            const row=document.createElement("li"); row.textContent=boss[1];
+            list.append(row);
+          }
+          card.append(list);
+        }
+        next.hidden=!group.next;
+        card.append(next);frag.append(card);
+        overviewNodes.set(group.id,{next,open});
+      }
+      overviewRoot.replaceChildren(frag);
+      if (active) overviewNodes.get(active)?.open.focus({preventScroll:true});
+      overviewSig=sig;
+    }
+    for (const group of groups) {
+      if (!group.next) continue;
+      const target=overviewNodes.get(group.id)?.next;
+      const value="Next: "+group.next.boss[1]+" in "+shortDuration(group.next.at-now);
+      if (target && target.textContent!==value) target.textContent=value;
+    }
   }
   function refresh(force) {
     const board=currentTimerBoard, now=Date.now();
     if(board!==boardSeen) {
       boardSeen=board;
+      quickFindBossReveal = "";
       document.getElementById("bossRotationBoard").textContent="Board: "+boardName();
       notice(rotationStatus,"");
       if(picker.open) picker.close();
+      if(backdateDialog.open) backdateDialog.close();
+      if(noteDialog.open) noteDialog.close();
+      if(copyDialog.open) copyDialog.close();
+    }
+    overview.hidden=!allBoards.checked;
+    singleBoard.hidden=allBoards.checked;
+    if (allBoards.checked) {
+      const groups=allBoardGroups(now);
+      const ready=groups.reduce((count,group)=>count+group.ready.length,0);
+      const summary=groups.length ? ready+" ready · All characters" : "All characters";
+      if (rotationSummary.textContent!==summary) rotationSummary.textContent=summary;
+      if (!panel.open && (openPreference==="open" || (!openPreference && groups.length))) panel.open=true;
+      if (panel.open) renderAllBoardGroups(groups,now);
+      return;
     }
     const rows=Array.from(current(),([id,stamp])=>{
       const boss=byId.get(id);
       return {boss,stamp,sort:rank(boss,stamp,now)};
     }).sort((a,b)=>a.sort-b.sort || (a.sort===1 ? (a.stamp+a.boss[2]*3600000)-(b.stamp+b.boss[2]*3600000) : 0) ||
       a.boss[1].localeCompare(b.boss[1]));
+    copyOpen.disabled=!rows.length || !copyTargets(board).length;
     const ready=rows.filter(x=>x.sort===0).length;
     const soon=rows.find(x=>x.sort===1);
     const elsewhere = rows.length ? [] : trackedOnOtherBoards(board);
@@ -4378,13 +5619,18 @@ renderLoadoutControls();
     if(!panel.open && (openPreference==="open" || (!openPreference && rows.length))) panel.open=true;
     if(!panel.open) return;
     renderOtherBoards(elsewhere);
-    const nextSig=JSON.stringify([board,rows.map(x=>[x.boss[0],x.stamp,x.sort])]);
+    // Known cooldown bosses are eligible if expired or if no replay is recorded.
+    const visibleRows=readyOnly.checked ? rows.filter(x=>x.sort===0 || x.sort===2 || x.boss[0]===quickFindBossReveal) : rows;
+    const nextSig=JSON.stringify([board,readyOnly.checked,rows.length,visibleRows.map(x=>[x.boss[0],x.stamp,x.sort])]);
     if(force || signature!==nextSig) {
       const focus = rotationList.contains(document.activeElement) && document.activeElement.getAttribute("aria-label");
       signature=nextSig; timeLabels=[];
-      rotationList.replaceChildren(...rows.map(x=>rotationRow(x.boss,x.stamp,x.sort,board)));
-      document.getElementById("bossRotationEmpty").hidden=rows.length!==0;
-      rotationList.hidden=rows.length===0;
+      rotationList.replaceChildren(...visibleRows.map(x=>rotationRow(x.boss,x.stamp,x.sort,board)));
+      const empty=document.getElementById("bossRotationEmpty");
+      const message=rows.length ? "No ready bosses with a known cooldown. Turn off Ready only to see all tracked bosses." : "No bosses selected for this board.";
+      if (empty.textContent !== message) empty.textContent=message;
+      empty.hidden=visibleRows.length!==0;
+      rotationList.hidden=visibleRows.length===0;
       if(focus) {
         const restored=Array.from(rotationList.querySelectorAll("button")).find(el=>el.getAttribute("aria-label")===focus);
         if(restored) restored.focus({preventScroll:true});
@@ -4436,16 +5682,57 @@ renderLoadoutControls();
     openPreference=panel.open ? "closed" : "open";
     try { localStorage.setItem(openPreferenceKey,openPreference); } catch (error) {}
   });
-  panel.addEventListener("toggle",()=>{ if(panel.open) refresh(true); });
+  panel.addEventListener("toggle",()=>{
+    if(panel.open) refresh(false);
+    else quickFindBossReveal = "";
+  });
   window.addEventListener("storage",event=>{
+    if(event.key===null) noteCache.clear();
+    else if(event.key.startsWith(notesPrefix)) {
+      const board=event.key.slice(notesPrefix.length);noteCache.delete(board);
+      if (board===currentTimerBoard) refresh(true);
+      return;
+    }
+    if(event.key===allBoardsKey || event.key===null) allBoards.checked=useAllBoards();
+    if(event.key===allBoardsKey) { refresh(true); return; }
+    if(event.key===readyOnlyKey || event.key===null) readyOnly.checked=readReadyOnly();
+    if(event.key===readyOnlyKey) { refresh(true); return; }
     if(event.key===null) fixedCache.clear();
     else if(event.key.startsWith("tibiaBossRotationV1:")) fixedCache.delete(event.key.slice("tibiaBossRotationV1:".length));
     else return;
     refresh(false); if(picker.open) renderPicker();
   });
   window.refreshBossRotation = ()=>refresh(true);
+  window.quickFindTrackedBosses = () => Array.from(current().keys(),key=>({key,label:byId.get(key)[1]}));
+  window.quickFindRevealBoss = key => {
+    if (!current().has(key)) return null;
+    if (allBoards.checked) setAllBoards(false);
+    quickFindBossReveal = key;
+    panel.open = true;
+    refresh(false);
+    return Array.from(rotationList.children).find(row=>row.dataset.boss===key) || null;
+  };
+  window.captureBossBackup = () => {
+    const boards=Object.create(null);
+    try {
+      for (const id of new Set(boardIds())) {
+        const tracked=new Map();
+        for (const entry of rosterRaw(id)) {
+          if (!validBossBackupId(entry[0]) || !validBossBackupStamp(entry[1])) throw Error("Invalid boss record");
+          tracked.set(entry[0],entry[1]);
+        }
+        const notes=readBossNotes(id);
+        if (tracked.size || Object.keys(notes).length) boards[id]={tracked:Array.from(tracked),notes};
+      }
+    } catch (_) {
+      throw Error("Could not read one of your boss rotations or notes. No backup was downloaded.");
+    }
+    return {version:1,boards};
+  };
   window.deleteBossRotation = id=>{
     try { localStorage.removeItem(key(id)); } catch(error) {}
+    try { localStorage.removeItem(notesPrefix+id); } catch(error) {}
+    noteCache.delete(id);
     fixedCache.delete(id);
   };
   setInterval(()=>refresh(false),1000);
@@ -4567,7 +5854,7 @@ renderLoadoutControls();
     if(view.win.closed) { cleanup(view); return; }
     const theme=document.documentElement.dataset.theme;
     if(view.doc.documentElement.dataset.theme!==theme) view.doc.documentElement.dataset.theme=theme;
-    const active=sortedPopoutCards(inventory);
+    const now=performance.now(), active=sortedPopoutCards(inventory,now);
     const focused=view.doc.activeElement;
     const keys=new Set(active.map(card=>card.dataset.key));
     view.byKey.forEach((piece,key)=>{if(!keys.has(key)) {piece.row.remove();view.byKey.delete(key);}});
@@ -4587,7 +5874,13 @@ renderLoadoutControls();
       if(piece.control.title!==label) {
         piece.control.title=label; piece.control.setAttribute("aria-label",label);
       }
-      piece.control.dataset.state=!running?"ready":paused?"paused":"running";
+      piece.control.dataset.state=!running?"ready":paused?"paused":popoutWarnsSoon(timer)?"warning":"running";
+      const flash = popoutAlertStrength(timer,now);
+      piece.control.toggleAttribute("data-alerting",flash > 0);
+      if (flash) {
+        const strength = flash.toFixed(3);
+        if (piece.control.style.getPropertyValue("--popout-alert-strength") !== strength) piece.control.style.setProperty("--popout-alert-strength",strength);
+      } else if (piece.control.style.getPropertyValue("--popout-alert-strength")) piece.control.style.removeProperty("--popout-alert-strength");
       const fill=(popoutTimerProgress(timer)*100).toFixed(2)+"%";
       if(piece.control.style.getPropertyValue("--float-progress")!==fill) piece.control.style.setProperty("--float-progress",fill);
       const src=card.querySelector(".slot img")?.getAttribute("src");
@@ -4595,6 +5888,7 @@ renderLoadoutControls();
       if(!src && piece.img.hasAttribute("src")) {piece.img.removeAttribute("src");piece.img.hidden=true;}
     });
     view.empty.hidden=active.length!==0;
+    if (!active.length) setText(view.empty,popoutEmptyText());
     if (focused?.isConnected && focused !== view.doc.activeElement && focused.matches(".timer-window-row")) focused.focus({preventScroll:true});
   }
   trigger.addEventListener("click",async event=>{
@@ -4605,7 +5899,7 @@ renderLoadoutControls();
     if(opening) return;
     opening=true; trigger.disabled=true; status("");
     let win=null, native=false;
-    const count=Array.from(inventory.children).filter(card=>huntPinned.has(card.dataset.key)).length;
+    const count=sortedPopoutCards(inventory).length;
     const width=330, height=Math.max(94,Math.min(450,count*35+16));
     try {
       if(!preferPopup && !event.shiftKey && supportsPiP()) {
@@ -4661,19 +5955,30 @@ renderLoadoutControls();
   function draw(view) {
     if(view!==current) return;
     const light=document.documentElement.dataset.theme==="light";
-    const pins=sortedPopoutCards(inventory);
+    const now=performance.now(), pins=sortedPopoutCards(inventory,now);
     const maxRows=18;
-    const rows=pins.slice(0,maxRows).map(card=>{
+    const shown = pins.slice(0,maxRows);
+    // Make room for a flashing row that would otherwise be below the video row limit.
+    for (const card of pins.slice(maxRows)) {
+      if (!popoutAlertStrength(timers[card.dataset.key],now)) continue;
+      const i = shown.findLastIndex(other => !popoutAlertStrength(timers[other.dataset.key],now));
+      if (i < 0) break;
+      shown.splice(i,1);
+      shown.push(card);
+    }
+    const rows=shown.map(card=>{
       const timer=timers[card.dataset.key], active=timer&&!timer.finished, paused=active&&timerPaused(timer);
       return {
         name:card.querySelector(".timer-name").textContent,
         label:active?formatTime(timerPhaseSeconds(timer,timer.time)):timer?.finished?"Ready":card.querySelector(".timer-under").textContent,
-        state:paused?"paused":active?"active":"idle",
-        progress:popoutTimerProgress(timer)
+        state:paused?"paused":active?(popoutWarnsSoon(timer)?"warning":"active"):"idle",
+        progress:popoutTimerProgress(timer),
+        flash:popoutAlertStrength(timer,now)
       };
     });
     const extra=pins.length-rows.length;
-    const stamp=JSON.stringify([light,rows,extra]);
+    const emptyText=rows.length ? "" : popoutEmptyText();
+    const stamp=JSON.stringify([light,rows,extra,emptyText]);
     if(view.stamp===stamp) return;
     view.stamp=stamp;
     const {canvas,ctx}=view, width=660, height=Math.max(chromiumSizing?330:104,20+rows.length*56+(extra?29:0));
@@ -4685,16 +5990,25 @@ renderLoadoutControls();
     ctx.fillStyle=light?"#f1ede2":"#131816"; ctx.fillRect(0,0,width,frameHeight/scale);
     rows.forEach((row,index)=>{
       const y=10+index*56;
-      ctx.fillStyle=light?"#fffaf0":"#1c2720"; ctx.fillRect(10,y,width-20,50);
+      ctx.fillStyle=row.state==="warning"?(light?"#fff0cc":"#352916"):(light?"#fffaf0":"#1c2720"); ctx.fillRect(10,y,width-20,50);
       if(row.progress>0) {
-        ctx.fillStyle=row.state==="paused"?(light?"#f0dfb0":"#594722"):(light?"#cfe7d2":"#28583c");
+        ctx.fillStyle=row.state==="warning"?(light?"#eac277":"#986522"):
+          row.state==="paused"?(light?"#f0dfb0":"#594722"):(light?"#cfe7d2":"#28583c");
         ctx.fillRect(10,y,(width-20)*row.progress,50);
+      }
+      if (row.flash) {
+        ctx.globalAlpha=row.flash;
+        ctx.lineWidth=4;
+        ctx.strokeStyle=light?"#9c5700":"#ffcc78";
+        ctx.strokeRect(12,y+2,width-24,46);
+        ctx.globalAlpha=1;
       }
       ctx.textBaseline="middle";
       ctx.font="700 28px system-ui, sans-serif";
       const number=(row.state==="paused"?"❚❚ ":"")+row.label;
       const numberWidth=ctx.measureText(number).width;
       ctx.fillStyle=row.state==="active"?(light?"#197343":"#88e4ad"):
+        row.state==="warning"?(light?"#794900":"#ffd27c"):
         row.state==="paused"?(light?"#785502":"#f1cd77"):(light?"#5f625e":"#aebcb1");
       ctx.textAlign="right"; ctx.fillText(number,width-22,y+25);
       ctx.fillStyle=light?"#202a22":"#e7f2e9";
@@ -4704,7 +6018,7 @@ renderLoadoutControls();
     if(!rows.length||extra) {
       ctx.fillStyle=light?"#424a44":"#bdc9c0";
       ctx.font="22px system-ui, sans-serif"; ctx.textAlign="left"; ctx.textBaseline="middle";
-      ctx.fillText(rows.length?"+"+extra+" more in the main tab":"No pins on this board. Star a timer in the main tab.",20,height-(extra?16:height/2));
+      ctx.fillText(rows.length?"+"+extra+" more in the main tab":emptyText,20,height-(extra?16:height/2));
     }
     view.track?.requestFrame?.();
   }
@@ -4794,13 +6108,86 @@ renderLoadoutControls();
   window.addEventListener("pagehide",()=>{if(current)reset(current);});
 })();
 
-function sortedPopoutCards(inventory) {
+var popoutRunningOnlyKey = "tibiaPopoutRunningOnlyV1";
+var popoutRunningOnlySwitch = document.getElementById("popoutRunningOnly");
+try { popoutRunningOnlySwitch.checked = localStorage.getItem(popoutRunningOnlyKey) === "1"; } catch (_) {}
+function popoutRunningOnlyEnabled() { return popoutRunningOnlySwitch.checked; }
+popoutRunningOnlySwitch.addEventListener("change",function() {
+  try { localStorage.setItem(popoutRunningOnlyKey,popoutRunningOnlyEnabled() ? "1" : "0"); } catch (_) {}
+  window.refreshFloatingCompact?.();
+});
+window.addEventListener("storage",function(event) {
+  if (event.key !== popoutRunningOnlyKey && event.key !== null) return;
+  try { popoutRunningOnlySwitch.checked = localStorage.getItem(popoutRunningOnlyKey) === "1"; } catch (_) {}
+  window.refreshFloatingCompact?.();
+});
+function popoutEmptyText() {
+  return popoutRunningOnlyEnabled() && huntPinned.size
+    ? "No running or paused pins."
+    : "No pins on this board. Star a timer on the main page.";
+}
+function popoutWarnsSoon(timer) {
+  // Familiar's built-in phase cue is a transition, not a configurable early warning.
+  if (!timer || timer.finished || timerPaused(timer) || isFamiliarCycle(timer)) return false;
+  const lead = timerWarningLead(timer), left = timer.endsAt - Date.now();
+  return lead > 0 && lead < timer.max && left > 0 && left <= lead * 1000;
+}
+var popoutAlertFlashes = new Map();
+var popoutFlashTimeout = 0;
+var popoutFlashDuration = 4500;
+var popoutReduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+function flashPopoutAlerts(entries) {
+  const wall = Date.now(), now = performance.now();
+  let changed = false;
+  for (const entry of entries) {
+    const age = Math.max(0,wall - entry.at);
+    if (age >= popoutFlashDuration) continue;
+    let id;
+    try { id = JSON.parse(entry.id); } catch (_) { continue; }
+    if (!Array.isArray(id) || id.length !== 5 || id.slice(0,3).some(value => typeof value !== "string")) continue;
+    const [board,key,runId] = id, rowId = JSON.stringify([board,key]);
+    const old = popoutAlertFlashes.get(rowId);
+    if (old && (old.id === entry.id || old.at > entry.at)) continue;
+    popoutAlertFlashes.set(rowId,{id:entry.id,at:entry.at,runId,start:now-age});
+    changed = true;
+  }
+  if (changed) {
+    window.refreshFloatingCompact?.();
+    if (!popoutFlashTimeout) popoutFlashTimeout = setTimeout(tickPopoutFlashes,125);
+  }
+}
+function tickPopoutFlashes() {
+  popoutFlashTimeout = 0;
+  const now = performance.now();
+  for (const [key,flash] of popoutAlertFlashes) {
+    if (now - flash.start >= popoutFlashDuration) popoutAlertFlashes.delete(key);
+  }
+  window.refreshFloatingCompact?.();
+  if (popoutAlertFlashes.size) popoutFlashTimeout = setTimeout(tickPopoutFlashes,125);
+}
+function popoutAlertStrength(timer,now) {
+  if (!timer) return 0;
+  const flash = popoutAlertFlashes.get(JSON.stringify([timer.boardId || "shared",timer.key]));
+  if (!flash || flash.runId !== timer.runId) return 0;
+  const elapsed = Math.max(0,now-flash.start);
+  if (elapsed >= popoutFlashDuration) return 0;
+  if (popoutReduceMotion.matches) return 0.78;
+  // Three slow pulses, fading at the end. Only the border changes, not the text.
+  const wave = 0.22 + 0.58 * (1 + Math.cos(elapsed*2*Math.PI/1500))/2;
+  return Math.round(1000 * wave * Math.min(1,(popoutFlashDuration-elapsed)/350))/1000;
+}
+function sortedPopoutCards(inventory,now=performance.now()) {
   function remaining(card) {
     const timer = timers[card.dataset.key];
     // Match the countdown on screen, including a paused timer or the current Familiar phase.
-    return timer && !timer.finished ? timerPhaseSeconds(timer,timer.time) : Infinity;
+    return timer && !timer.finished ? timerPhaseSeconds(timer,timer.time) :
+      popoutAlertStrength(timer,now) ? 0 : Infinity;
   }
-  return Array.from(inventory.children).filter(card => huntPinned.has(card.dataset.key))
+  const runningOnly = popoutRunningOnlyEnabled();
+  return Array.from(inventory.children).filter(card => {
+    const key = card.dataset.key, timer = timers[key];
+    return huntPinned.has(key) && (!runningOnly || (timer && !timer.finished) || popoutAlertStrength(timer,now));
+  })
     .sort((a,b) => remaining(a) - remaining(b));
 }
 var dashboardLayoutKey = "tibiaDashboardLayoutV1";
@@ -4903,16 +6290,22 @@ function readDashboardLayout() {
   }
   function applyCards() {
     const cards = Array.from(inventory.children);
-    const order = new Map(layout.timers.map((key,i) => [key,i]));
-    cards.sort((a,b) => (order.get(a.dataset.key) ?? Infinity) - (order.get(b.dataset.key) ?? Infinity));
+    const state = readBoardLoadoutPinState(currentTimerBoard);
+    const order = new Map((state.orders[state.active] || layout.timers).map((key,i) => [key,i]));
+    const defaults = new Map(ITEMS.map((item,i) => [item.key,i]));
+    cards.sort((a,b) => ((order.get(a.dataset.key) ?? Infinity) - (order.get(b.dataset.key) ?? Infinity)) ||
+      ((defaults.get(a.dataset.key) ?? Infinity) - (defaults.get(b.dataset.key) ?? Infinity)));
     cards.forEach(card => {
       if (!card.querySelector(".dashboard-grip")) card.append(handle("timer",card.dataset.name));
     });
     place(inventory,cards);
   }
-  function save() {
+  function save(orderState, saveDashboard = !orderState) {
     try {
-      localStorage.setItem(dashboardLayoutKey,JSON.stringify(layout));
+      const changes = [];
+      if (saveDashboard) changes.push([dashboardLayoutKey,JSON.stringify(layout)]);
+      if (orderState) changes.push([boardLoadoutPinKey(currentTimerBoard),JSON.stringify(orderState)]);
+      writeStorageChanges(changes,"Could not save your order.","Order save was interrupted.");
       return true;
     } catch (_) {
       status.textContent = "Layout changed, but this browser couldn’t save it.";
@@ -4948,6 +6341,7 @@ function readDashboardLayout() {
   function move(item,kind,target,before,lane,focus) {
     if (item === target) return;
     const key = itemKey(item,kind);
+    let saved = false;
     if (kind === "panel") {
       const list = layout.panels.filter(id => id !== key);
       const index = target ? list.indexOf(itemKey(target,kind)) : list.length;
@@ -4958,16 +6352,25 @@ function readDashboardLayout() {
         if (lane === columns[1]) layout.side.push(key);
       }
       applyPanels();
+      saved = save();
     } else {
       if (!target) return;
       const order = Array.from(inventory.children,card => card.dataset.key);
       const a = order.indexOf(key), b = order.indexOf(target.dataset.key);
       if (a < 0 || b < 0) return;
       [order[a],order[b]] = [order[b],order[a]];
-      layout.timers = order;
+      const state = readBoardLoadoutPinState(currentTimerBoard);
+      if (state.active) {
+        state.orders[state.active] = order;
+        saved = save(state);
+        if (!saved) return;
+      } else {
+        layout.timers = order;
+        saved = save();
+      }
       applyCards();
     }
-    if (save()) status.textContent = kind === "panel" ? names[key] + " moved." :
+    if (saved) status.textContent = kind === "panel" ? names[key] + " moved." :
       item.dataset.name + " swapped with " + target.dataset.name + ".";
     if (focus) item.querySelector(".dashboard-grip").focus({preventScroll:true});
   }
@@ -5080,7 +6483,13 @@ function readDashboardLayout() {
     applyPanels();
     buildInventory();
     renderTimers();
-    if (save()) status.textContent = "Default layout restored.";
+    const state = readBoardLoadoutPinState(currentTimerBoard);
+    const hasOrder = state.active && Object.hasOwn(state.orders,state.active);
+    if (hasOrder) delete state.orders[state.active];
+    if (save(hasOrder ? state : null,true)) {
+      if (hasOrder) { applyCards(); renderTimers(); }
+      status.textContent = "Default layout restored.";
+    }
   });
   document.addEventListener("keydown",event => {
     if (event.key !== "Escape" || (!editing && !drag) || document.querySelector("dialog[open]")) return;
@@ -5091,6 +6500,11 @@ function readDashboardLayout() {
     }
   });
   document.addEventListener("tibia-inventory-built",() => { cancel(); applyCards(); });
+  document.addEventListener("tibia-loadout-order-context",() => {
+    cancel();
+    applyCards();
+    if (typeof refreshFloatingCompact === "function") refreshFloatingCompact();
+  });
   new MutationObserver(() => {
     if (huntApp.classList.contains("hunt-compact")) enter(false,false);
     applyPanels();
@@ -5156,6 +6570,434 @@ function readDashboardDisplay() {
   });
 })();
 
+var timerGroupsKey = "tibiaTimerGroupsV1";
+function normalizeTimerGroups(input, known) {
+  const groups = [], ids = new Set();
+  if (!Array.isArray(input)) return groups;
+  for (const group of input.slice(0,100)) {
+    if (!group || !backupId(group.id) || ids.has(group.id) || typeof group.name !== "string" || !group.name.trim() || !Array.isArray(group.keys)) continue;
+    ids.add(group.id);
+    const keys = Array.from(new Set(group.keys.filter(key=>backupId(key) && (!known || known.has(key)))));
+    if (keys.length) groups.push({id:group.id,name:group.name.trim().slice(0,50),keys});
+  }
+  return groups;
+}
+function readTimerGroups() {
+  try {return normalizeTimerGroups(JSON.parse(localStorage.getItem(timerGroupsKey)));}
+  catch (_) {return [];}
+}
+(function() {
+  const get=id=>document.getElementById(id);
+  const dialog=get("timerGroupsDialog"), list=get("timerGroupsList"), form=get("timerGroupsForm"), items=get("timerGroupsItems"), name=get("timerGroupsName"), status=get("timerGroupsStatus"), create=get("timerGroupsNew");
+  let editing=null, pending=false;
+  const huntButton=get("startHuntButton"), huntGroupChoice=get("huntStartGroup");
+  function refreshHuntStartControls() {
+    const groups=readTimerGroups(), active=activeTimerLoadout, selected=selectedHuntLoadout();
+    const linked=active?.startGroup && groups.find(group=>group.id===active.startGroup);
+    huntButton.hidden=!linked;
+    huntButton.disabled=pending;
+    huntButton.title=linked ? "Start "+linked.name+" for "+active.name+" on this board" : "";
+    const validLink=selected?.startGroup && groups.some(group=>group.id===selected.startGroup);
+    const label=!groups.length ? "No timer groups yet" :
+      selected?.startGroup && !validLink ? "Linked group removed" : "No group linked";
+    const signature=JSON.stringify([label,validLink?selected.startGroup:"",groups.map(group=>[group.id,group.name])]);
+    if (huntGroupChoice.dataset.signature!==signature) {
+      huntGroupChoice.dataset.signature=signature;
+      huntGroupChoice.replaceChildren(new Option(label,""),...groups.map(group=>new Option(group.name,group.id)));
+      huntGroupChoice.value=validLink?selected.startGroup:"";
+    }
+    huntGroupChoice.disabled=!selected || !groups.length;
+    huntGroupChoice.title=groups.length ? "Choose the group the Start hunt button will run" : "Create a group in Timer groups first";
+  }
+  window.refreshHuntStartControls=refreshHuntStartControls;
+  huntLoadoutEdit.addEventListener("change",refreshHuntStartControls);
+  huntGroupChoice.addEventListener("change",()=>{
+    const choice=huntGroupChoice.value, selected=selectedHuntLoadout();
+    if (!selected || (choice && !readTimerGroups().some(group=>group.id===choice))) return;
+    const loadouts=readHuntLoadouts();
+    const original=loadouts.find(entry=>entry.id===selected.id);
+    if (!original) {loadoutNotice("That loadout is no longer saved.");return;}
+    const updated={...original};
+    if (choice) updated.startGroup=choice;
+    else delete updated.startGroup;
+    const ok=saveLoadoutList(loadouts.map(entry=>entry.id===updated.id?updated:entry),updated.id);
+    if (ok) loadoutNotice(choice?"Start hunt group saved for "+updated.name+".":"Start hunt group unlinked.");
+    else {
+      delete huntGroupChoice.dataset.signature;
+      refreshHuntStartControls();
+    }
+  });
+  huntButton.addEventListener("click",()=>{
+    const loadout=activeTimerLoadout;
+    if (loadout?.startGroup) start(loadout.startGroup,loadout.id);
+  });
+  refreshHuntStartControls();
+  function tell(message){status.textContent=message;}
+  function btn(label,accessible,callback) {
+    const button=document.createElement("button");button.type="button";button.textContent=label;
+    button.setAttribute("aria-label",accessible);button.addEventListener("click",callback);return button;
+  }
+  function save(groups) {
+    try {localStorage.setItem(timerGroupsKey,JSON.stringify(groups));refreshHuntStartControls();return true;}
+    catch (_) {tell("Could not save your timer groups in this browser.");return false;}
+  }
+  function render() {
+    list.replaceChildren();
+    const groups=readTimerGroups();
+    if (!groups.length) {const row=document.createElement("li");row.textContent="No groups yet. Create one from timers on your dashboard.";list.append(row);}
+    for (const group of groups) {
+      const row=document.createElement("li"), title=document.createElement("strong"), actions=document.createElement("div");
+      row.className="group-row";title.textContent=group.name;actions.className="dialog-actions";
+      actions.append(btn("Start","Start "+group.name,()=>start(group.id)),btn("Edit","Edit "+group.name,()=>edit(group)),btn("Delete","Delete "+group.name,()=>{
+        if (!save(readTimerGroups().filter(x=>x.id!==group.id))) return;
+        if (editing===group.id) clearEdit();
+        render();create.focus();tell("Group deleted: "+group.name+".");
+      }));
+      row.append(title,actions);list.append(row);
+    }
+  }
+  function edit(group) {
+    if (!ITEMS.length) {tell("Add a timer to the dashboard first.");return;}
+    if (!group && readTimerGroups().length>=100) {tell("You can save up to 100 groups.");return;}
+    editing=group?.id || null;
+    const selected=new Set(group?.keys || []);
+    name.value=group?.name || "";items.replaceChildren();
+    for (const item of ITEMS) {
+      const label=document.createElement("label"), check=document.createElement("input");
+      check.type="checkbox";check.value=item.key;check.checked=selected.has(item.key);
+      label.append(check,document.createTextNode(item.name));items.append(label);
+    }
+    form.hidden=false;tell("");name.focus();
+  }
+  function clearEdit(){editing=null;form.hidden=true;form.reset();}
+  function start(id,loadoutId) {
+    if(pending)return;
+    const report=loadoutId?loadoutNotice:tell;
+    const boardId=currentTimerBoard;
+    pending=true;
+    huntButton.disabled=true;
+    function run() {
+      if(boardId!==currentTimerBoard) {report("The board changed. Start the group again from that board.");return;}
+      if(loadoutId) {
+        const saved=readHuntLoadouts().find(entry=>entry.id===loadoutId);
+        if(readBoardLoadoutPinState(boardId).active!==loadoutId || saved?.startGroup!==id) {
+          report("The active loadout or its linked group changed. Click Start hunt again.");return;
+        }
+      }
+      const group=readTimerGroups().find(x=>x.id===id);
+      if(!group) {if(dialog.open)render();report("That group was deleted.");return;}
+      const cards=new Map(Array.from(document.querySelectorAll("#inventoryGrid > .item-card"),card=>[card.dataset.key,card]));
+      const session=readTimerSession(boardId), now=Date.now(), started=[];
+      if(session) applyTimerSession(session,now,false,boardId);
+      const board=timerBoards[boardId];
+      const byKey=new Map(ITEMS.map(item=>[item.key,item]));
+      let skipped=0, missing=0;
+      for(const key of group.keys) {
+        const item=byKey.get(key),card=cards.get(key);
+        if(!item||!card){missing++;continue;}
+        const previous=session ? session[key] : board[key];
+        if(previous&&!previous.finished){skipped++;continue;}
+        const endsAt=now+item.duration*1000;
+        if(!Number.isSafeInteger(endsAt)||!Number.isSafeInteger(item.duration)||item.duration<1){missing++;continue;}
+        const before=board[key]?.finished ? {...board[key]} : null;
+        board[key]={key,boardId,name:item.name,image:item.image,max:item.duration,time:item.duration,
+          endsAt,sound:getSelectedSound(card),repeat:Boolean(previous?.repeat),finished:false,away:false,
+          pausedRemainingMs:0,warningSentFor:0,quietWarningFor:0,runId:timerUndoToken(),undoTag:timerUndoToken()};
+        primeTimerRepeat(board[key],previous);
+        started.push({key,before,after:exactTimerIdentity(board[key]),sound:board[key].sound,repeatRuns:board[key].repeatRuns || 0});
+      }
+      if(started.length) {
+        persistTimerKeys(started.map(member=>member.key),session,boardId);
+        offerGroupUndo(boardId,group.name,started,now);
+        renderTimers();
+      }
+      const parts=["Started "+started.length+" of "+group.keys.length+" timers in "+group.name+"."];
+      if(skipped) parts.push(skipped+" already running or paused.");
+      if(missing) parts.push(missing+" unavailable.");
+      if(started.length) parts.push("Undo is available for eight seconds.");
+      report(parts.join(" "));
+    }
+    function finish() {pending=false;refreshHuntStartControls();}
+    function fail() {report("Could not start the group. Try again.");}
+    if(navigator.locks && typeof navigator.locks.request==="function") {
+      navigator.locks.request("tibiatimers-alarm",run).catch(fail).finally(finish);
+    } else {try {run();} catch (_) {fail();} finally {finish();}}
+  }
+  get("timerGroupsOpen").addEventListener("click",()=>{clearEdit();tell("");render();refreshTimerUndo(Date.now());dialog.showModal();});
+  get("timerGroupsClose").addEventListener("click",()=>dialog.close());
+  get("timerGroupsCancel").addEventListener("click",()=>{clearEdit();tell("");create.focus();});
+  create.addEventListener("click",()=>edit(null));
+  form.addEventListener("submit",event=>{
+    event.preventDefault();
+    const title=name.value.trim(), keys=Array.from(items.querySelectorAll("input:checked"),x=>x.value);
+    if(!title||!keys.length){tell("Enter a name and choose at least one timer.");return;}
+    const entries=readTimerGroups();
+    const index=entries.findIndex(x=>x.id===editing);
+    if(editing&&index<0){tell("This group was deleted in another tab.");clearEdit();render();return;}
+    if(index<0&&entries.length>=100){tell("You can save up to 100 groups.");return;}
+    if(entries.some(entry=>entry.id!==editing && entry.name.toLowerCase()===title.toLowerCase())){tell("That group name is already in use.");return;}
+    const revised={id:editing||timerUndoToken(),name:title,keys};
+    if(index<0)entries.push(revised);else entries[index]=revised;
+    if(save(entries)){clearEdit();render();create.focus();tell("Saved group: "+title+".");}
+  });
+  window.addEventListener("storage",event=>{
+    if(event.key!==timerGroupsKey && event.key!==null) return;
+    if(dialog.open)render();
+    refreshHuntStartControls();
+  });
+})();
+(function() {
+  const button = document.getElementById("quickFindOpen");
+  const dialog = document.getElementById("quickFindDialog");
+  const input = document.getElementById("quickFindInput");
+  const count = document.getElementById("quickFindCount");
+  const list = document.getElementById("quickFindResults");
+  const inventory = document.getElementById("inventoryGrid");
+  let matches = [], selected = 0, returnFocus = null, highlight = null, hideHighlight = 0;
+  function tokens(text) {
+    return text.normalize("NFKD").replace(/\p{M}/gu,"").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  }
+  function setSelected(index,scroll) {
+    selected = index;
+    Array.from(list.children).forEach((row,i)=>row.setAttribute("aria-selected",String(i===index)));
+    const row = list.children[index];
+    if (row) {
+      input.setAttribute("aria-activedescendant",row.id);
+      if (scroll) row.scrollIntoView({block:"nearest"});
+    } else input.removeAttribute("aria-activedescendant");
+  }
+  function render() {
+    const terms = tokens(input.value);
+    const timers = Array.from(inventory.children,card=>({
+      key:card.dataset.key, label:card.querySelector(".timer-name").textContent, search:card.dataset.name, kind:"Timer"
+    }));
+    const bosses = (window.quickFindTrackedBosses?.() || []).map(x=>({...x,kind:"Boss"}));
+    const hits = timers.concat(bosses).map(entry=>{
+      const name = tokens(entry.label).join(" ");
+      const haystack = name + " " + tokens(entry.search || "").join(" ") + " " + entry.kind.toLowerCase();
+      return terms.every(term=>haystack.includes(term)) ? {entry,rank:name.startsWith(terms.join(" "))?0:1} : null;
+    }).filter(Boolean).sort((a,b)=>a.rank-b.rank);
+    matches = hits.slice(0,25).map(hit=>hit.entry);
+    const rows = matches.map((entry,i)=>{
+      const row = document.createElement("li"), text = document.createElement("span"), kind = document.createElement("small");
+      row.id="quickFindResult"+i;
+      row.setAttribute("role","option");
+      text.textContent=entry.label; kind.textContent=entry.kind;
+      row.append(text,kind);
+      row.addEventListener("click",()=>jump(entry));
+      return row;
+    });
+    list.replaceChildren(...rows);
+    list.scrollTop=0;
+    count.textContent = !hits.length ? "No matching timers or tracked bosses on this board." :
+      (hits.length>25 ? "Showing 25 of " : "") + hits.length + (hits.length===1 ? " match" : " matches");
+    setSelected(0,false);
+  }
+  function open() {
+    if (dialog.open) {input.focus();input.select();return;}
+    if (document.querySelector("dialog[open]")) return;
+    returnFocus = document.activeElement;
+    if (button.closest("details").contains(returnFocus)) {
+      button.closest("details").open=false;
+      returnFocus=button.closest("details").querySelector("summary");
+    }
+    input.value="";
+    input.setAttribute("aria-expanded","true");
+    render();
+    dialog.showModal();
+    input.focus();
+  }
+  function jump(entry) {
+    if (!entry || !dialog.open) return;
+    const board = currentTimerBoard;
+    const findRow = entry.kind==="Timer"
+      ? () => Array.from(inventory.children).find(card=>card.dataset.key===entry.key)
+      : () => Array.from(document.getElementById("bossRotationList").children).find(row=>row.dataset.boss===entry.key);
+    let row;
+    if (entry.kind==="Timer") {
+      row=findRow();
+      if (!row) {render();return;}
+      if (huntCompact && row.hidden) huntCompactButton.click();
+      if (row.hidden) document.getElementById("allTimers").click();
+    } else {
+      if (huntCompact) huntCompactButton.click();
+      row=window.quickFindRevealBoss?.(entry.key);
+      if (!row) {render();return;}
+    }
+    returnFocus=null;
+    dialog.close();
+    // Compact's layout observer can move the whole panel after the click.
+    requestAnimationFrame(()=>{
+      if (currentTimerBoard!==board || document.querySelector("dialog[open]")) return;
+      row=findRow();
+      if (!row || row.hidden) return;
+      if (highlight) highlight.classList.remove("quick-find-highlight");
+      clearTimeout(hideHighlight);
+      row.classList.add("quick-find-highlight");
+      highlight=row;
+      hideHighlight=setTimeout(()=>{row.classList.remove("quick-find-highlight");if(highlight===row)highlight=null;},2800);
+      row.scrollIntoView({block:"center"});
+      row.querySelector(entry.kind==="Timer"?".slot":".boss-rotation-actions button")?.focus({preventScroll:true});
+    });
+  }
+  dialog.addEventListener("close",()=>{
+    input.setAttribute("aria-expanded","false");
+    input.removeAttribute("aria-activedescendant");
+    if (returnFocus?.isConnected) returnFocus.focus({preventScroll:true});
+    returnFocus=null;
+  });
+  document.getElementById("quickFindClose").addEventListener("click",()=>dialog.close());
+  button.addEventListener("click",open);
+  input.addEventListener("input",render);
+  input.addEventListener("keydown",event=>{
+    if (event.isComposing) return;
+    if (event.key==="Escape") {event.preventDefault();dialog.close();return;}
+    if (!matches.length) return;
+    if (event.key==="ArrowDown" || event.key==="ArrowUp") {
+      event.preventDefault();
+      setSelected((selected+matches.length+(event.key==="ArrowDown"?1:-1))%matches.length,true);
+    } else if (event.key==="Enter") {
+      event.preventDefault();
+      jump(matches[selected]);
+    }
+  });
+  document.addEventListener("keydown",event=>{
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase()!=="k" || event.isComposing) return;
+    if (!dialog.open && (event.target.closest?.("input:not([type=checkbox],[type=radio],[type=range],[type=button],[type=submit]),textarea,select") || event.target.isContentEditable || document.querySelector("dialog[open]"))) return;
+    event.preventDefault();
+    open();
+  });
+})();
+function exactTimerIdentity(timer) {
+  return {
+    runId:timer.runId,endsAt:timer.endsAt,max:timer.max,tag:timer.undoTag || "",
+    paused:timer.pausedRemainingMs || 0,left:timer.repeatRemaining || 0,repeat:Boolean(timer.repeat)
+  };
+}
+function exactTimerMatches(timer, state, now) {
+  return Boolean(timer && !timer.finished && (timerPaused(timer) || timer.endsAt>now) &&
+    timer.runId===state.runId && timer.endsAt===state.endsAt && timer.max===state.max &&
+    (timer.undoTag || "")===state.tag && (timer.pausedRemainingMs || 0)===state.paused &&
+    (timer.repeatRemaining || 0)===state.left && Boolean(timer.repeat)===state.repeat);
+}
+function exactTimerPhase(timer,now) {
+  const phaseEnd=isFamiliarCycle(timer)?familiarRecastSeconds(timer):0;
+  const left=timerSecondsLeft(timer,now);
+  const offset=left>phaseEnd?phaseEnd:0;
+  const limit=phaseEnd?(offset?timer.max-phaseEnd:phaseEnd):timer.max;
+  return {offset,limit,left:left-offset};
+}
+function tagExactTimer(timer) {
+  timer.undoTag=(huntPausedTimer(timer)?huntPauseTag:"")+timerUndoToken();
+}
+function exactTimerWarnings(timer,now,wasWarned) {
+  const lead=timerWarningLead(timer);
+  const quiet=!timer.finished && (wasWarned || (!timerPaused(timer) && lead && now>=timer.endsAt-lead*1000));
+  timer.warningSentFor=quiet?timer.endsAt:0;
+  timer.quietWarningFor=quiet?timer.endsAt:0;
+}
+function restoreExactTimer(offer) {
+  const now=Date.now(), timer=timers[offer.key], session=readTimerSession(offer.boardId);
+  if (now>=offer.until || currentTimerBoard!==offer.boardId || !exactTimerMatches(timer,offer.after,now) ||
+      (session && !exactTimerMatches(session[offer.key],offer.after,now))) {
+    hideTimerUndo();
+    timerUndoLive.textContent="This timer changed. Undo is no longer available.";
+    return;
+  }
+  hideTimerUndo();
+  tagExactTimer(timer);
+  timer.endsAt=offer.original.endsAt;
+  timer.pausedRemainingMs=offer.original.paused;
+  if (!timerPaused(timer) && timer.endsAt<=now) {
+    if (timer.repeat) skipMissedCycles(timer,now);
+    else timer.finished=true;
+  }
+  exactTimerWarnings(timer,now,offer.warned && timer.endsAt===offer.original.endsAt);
+  timer.time=timerSecondsLeft(timer,now);
+  persistTimerKeys([timer.key],session,offer.boardId);
+  renderTimers();
+  const card=Array.from(document.getElementById("inventoryGrid").children).find(el=>el.dataset.key===timer.key && !el.hidden);
+  card?.querySelector(".slot").focus({preventScroll:true});
+  timerUndoLive.textContent=timer.name+(timer.finished?" restored. Its original deadline has passed.":" restored.");
+}
+(function() {
+  const dialog=document.getElementById("exactTimerDialog"), form=document.getElementById("exactTimerForm");
+  const field=document.getElementById("exactTimerInput"), info=document.getElementById("exactTimerInfo");
+  const status=document.getElementById("exactTimerStatus"), submit=document.getElementById("exactTimerSave");
+  let edit=null;
+  function showStatus(text) {status.textContent=text;status.hidden=!text;}
+  function parseSeconds(text) {
+    const parts=text.trim().split(":");
+    if (parts.length>3 || parts.some(part=>!/^\d+$/.test(part))) return null;
+    if (parts.slice(1).some(part=>part.length!==2 || Number(part)>59)) return null;
+    const value=parts.reduce((total,part)=>total*60+Number(part),0);
+    return Number.isSafeInteger(value)?value:null;
+  }
+  function focusTimer(key) {
+    const card=Array.from(document.getElementById("inventoryGrid").children).find(el=>el.dataset.key===key && !el.hidden);
+    card?.querySelector(".slot").focus({preventScroll:true});
+  }
+  window.openExactTimer=(key,details)=>{
+    const timer=timers[key], now=Date.now();
+    if (!timer || timer.finished || (!timerPaused(timer) && timer.endsAt<=now) || dialog.open) return;
+    const phase=exactTimerPhase(timer,now);
+    edit={key,board:currentTimerBoard,identity:exactTimerIdentity(timer),phase,details};
+    const name=details.closest(".item-card").querySelector(".timer-name").textContent;
+    info.textContent=name+(timerPaused(timer)?" (paused)":"")+" · 1 second to "+formatTime(phase.limit)+
+      ". Enter M:SS, H:MM:SS, or whole seconds.";
+    field.value=formatTime(phase.left);
+    submit.disabled=false;showStatus("");
+    dialog.showModal();
+    field.focus();field.select();
+  };
+  document.getElementById("exactTimerCancel").addEventListener("click",()=>dialog.close());
+  dialog.addEventListener("close",()=>{edit=null;});
+  form.addEventListener("submit",event=>{
+    event.preventDefault();
+    if (!edit || submit.disabled) return;
+    const request=edit, seconds=parseSeconds(field.value);
+    if (!seconds || seconds>request.phase.limit) {
+      showStatus("Enter a time from 0:01 to "+formatTime(request.phase.limit)+".");
+      field.focus();return;
+    }
+    submit.disabled=true;
+    function apply() {
+      if (!dialog.open || request!==edit) return;
+      const timer=timers[request.key], now=Date.now(), session=readTimerSession(request.board);
+      const phase=timer && exactTimerPhase(timer,now);
+      if (currentTimerBoard!==request.board || !exactTimerMatches(timer,request.identity,now) ||
+          (session && !exactTimerMatches(session[request.key],request.identity,now)) ||
+          phase.offset!==request.phase.offset || phase.limit!==request.phase.limit) {
+        showStatus("This timer changed while the editor was open. Close and reopen Set time left.");
+        return;
+      }
+      const elapsed=(seconds+phase.offset)*1000, endsAt=now+elapsed, old=timer.endsAt;
+      if (!Number.isSafeInteger(endsAt)) {showStatus("That time is too large.");return;}
+      const warned=timer.warningSentFor===old || timer.quietWarningFor===old ||
+        (session && session[request.key]?.warningSentFor===old);
+      const original=exactTimerIdentity(timer);
+      tagExactTimer(timer);
+      if (timerPaused(timer)) timer.pausedRemainingMs=elapsed;
+      else timer.endsAt=endsAt;
+      exactTimerWarnings(timer,now,warned);
+      timer.time=timerSecondsLeft(timer,now);
+      if (timerDrag?.key===timer.key) timerDrag=null;
+      persistTimerKeys([timer.key],session,request.board);
+      timerUndoOffer={key:timer.key,boardId:request.board,exact:true,original,warned,after:exactTimerIdentity(timer),until:now+8000};
+      timerUndoMessage.textContent=timer.name+" set to "+formatTime(seconds)+".";
+      timerUndoLive.textContent=timerUndoMessage.textContent+" Undo is available for eight seconds.";
+      timerUndoNode.hidden=false;
+      dialog.close();request.details.open=false;
+      renderTimers();
+      focusTimer(timer.key);
+    }
+    function failed() {if (request===edit) showStatus("Could not set the time. Try again.");}
+    function finish() {if (request===edit) submit.disabled=false;}
+    if (timerTrackingAvailable && navigator.locks && typeof navigator.locks.request==="function") {
+      navigator.locks.request("tibiatimers-alarm",apply).catch(failed).finally(finish);
+    } else {try {apply();} catch (_) {failed();} finally {finish();}}
+  });
+})();
 </script>
 </body>
 </html>
