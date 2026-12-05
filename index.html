@@ -290,16 +290,16 @@ h2 { margin:0; font:600 23px/1.1 Georgia,serif; }
 .utility-rail { display:grid; gap:0; border:1px solid var(--line); border-radius:7px; background:var(--surface); }
 .utility-rail .daily-panel { margin:0; border:0; border-radius:0; background:none; }
 .utility-rail .daily-panel + .daily-panel { border-top:1px solid var(--line); }
-.utility-rail .daily-panel summary { font-size:12px; min-height:35px; }
-.utility-rail .daily-panel summary span { font-size:11px; }
-.utility-rail .daily-panel summary .today-summary { margin-left:auto; }
-.utility-rail .daily-panel summary .reset-clock { color:var(--gold); }
+.workspace .daily-panel summary { font-size:12px; min-height:35px; }
+.workspace .daily-panel summary span { font-size:11px; }
+.workspace .daily-panel summary .today-summary { margin-left:auto; }
+.workspace .daily-panel summary .reset-clock { color:var(--gold); }
 .today-panel .reset-strip { display:grid; border:0; margin:0; padding:0; gap:6px; background:none; }
 .today-panel .boost-group { display:grid; gap:4px; }
 .today-panel .reset-warning,.today-panel .event-link { margin:0; }
 .today-panel .event-strip { border-top:1px solid var(--line); border-radius:0; padding-top:8px; }
-.utility-rail .daily-form { gap:5px; }
-.utility-rail .daily-form input[type="text"] { flex:1 1 125px; width:125px; min-width:90px; }
+.workspace .daily-form { gap:5px; }
+.workspace .daily-form input[type="text"] { flex:1 1 125px; width:125px; min-width:90px; }
 
 .app:not(.hunt-compact) .inventory-grid { grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr)); gap:9px; }
 .app:not(.hunt-compact) .item-card { gap:4px 5px; padding:9px 10px; border-radius:8px; grid-template-columns:minmax(0,1fr) 26px 26px; }
@@ -359,7 +359,7 @@ h2 { margin:0; font:600 23px/1.1 Georgia,serif; }
 .daily-reward-row button { flex:none; min-height:28px; padding:2px 6px; font-size:11px; }
 .daily-reward-row[data-claimed="true"] .daily-row-info span { color:var(--green); }
 #dailyOtherTasks { border-top:1px solid var(--line); padding-top:2px; }
-.utility-rail #dailyOtherTasks > summary { padding-left:0; min-height:30px; }
+.workspace #dailyOtherTasks > summary { padding-left:0; min-height:30px; }
 .daily-other-body { display:grid; gap:7px; }
 
 
@@ -489,6 +489,131 @@ body.timer-window { margin:0; min-height:100vh; box-sizing:border-box; }
 :root[data-theme="light"] .timer-window-row { --float-progress-fill:#cfe7d2; }
 :root[data-theme="light"] .timer-window-row[data-state="paused"] { --float-progress-fill:#f0dfb0; }
 
+/* Dashboard arrangement is separate from countdown interactions. */
+.dashboard-lane { display:grid; align-content:start; gap:9px; min-width:0; }
+.workspace.dashboard-single > .dashboard-lane[data-lane="side"] { display:none; }
+.dashboard-panel { min-width:0; position:relative; }
+.dashboard-panel > .daily-panel { margin:0; }
+.dashboard-layout-bar {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+  margin-top:12px; padding:8px 10px; background:var(--surface);
+  border:1px solid var(--line); border-radius:7px; color:var(--muted); font-size:12px;
+}
+.dashboard-layout-bar p { flex:1 1 270px; margin:0; }
+.dashboard-layout-bar button { min-height:32px; }
+#dashboardLayoutDone { color:var(--gold); border-color:var(--gold); }
+.dashboard-grip { display:none; touch-action:none; user-select:none; cursor:grab; }
+.dashboard-editing .dashboard-grip {
+  display:inline-flex; align-items:center; gap:5px; min-width:30px; min-height:28px;
+  padding:2px 7px; color:var(--gold); border-color:var(--line); background:var(--surface);
+}
+.dashboard-editing .dashboard-grip span { font-size:17px; line-height:1; }
+.dashboard-editing .dashboard-panel > .dashboard-grip { margin-bottom:5px; }
+.dashboard-editing .item-card > .dashboard-grip { position:absolute; z-index:2; left:8px; bottom:6px; }
+.app:not(.hunt-compact) .dashboard-editing .item-card { padding-bottom:40px; }
+.dashboard-editing .dashboard-lane { min-height:100px; height:100%; padding:6px; border:1px dashed var(--line); border-radius:8px; }
+.dashboard-editing .dashboard-lane:empty::after { content:"Drop a panel here"; color:var(--muted); font-size:12px; padding:5px; pointer-events:none; }
+.dashboard-dragging { opacity:.5; }
+.dashboard-dragging > .dashboard-grip { cursor:grabbing; }
+[data-layout-drop="above"] { box-shadow:0 -3px var(--gold); }
+[data-layout-drop="below"] { box-shadow:0 3px var(--gold); }
+[data-layout-drop="left"] { box-shadow:-3px 0 var(--gold); }
+[data-layout-drop="right"] { box-shadow:3px 0 var(--gold); }
+[data-layout-drop="empty"] { outline:2px solid var(--gold); outline-offset:-2px; }
+.hunt-compact .dashboard-layout-bar,.hunt-compact .dashboard-grip { display:none !important; }
+@media (pointer:coarse) {
+  .dashboard-editing .dashboard-grip { min-width:38px; min-height:36px; }
+  .app:not(.hunt-compact) .dashboard-editing .item-card { padding-bottom:48px; }
+}
+
+/* Dashboard view modes change the layout without rebuilding any live controls. */
+.board-toolbar { flex-wrap:wrap; }
+.board-toolbar-actions { display:flex; flex-wrap:wrap; gap:6px; align-items:center; min-width:0; }
+.display-switch { display:inline-flex; gap:2px; padding:2px; border:1px solid var(--line); border-radius:7px; background:var(--surface); }
+.display-switch button,.daily-body .display-switch button {
+  min-height:28px; padding:3px 8px; border:1px solid transparent; background:transparent;
+  font:600 12px/1.15 system-ui,sans-serif; color:var(--muted);
+}
+.display-switch button:hover,.daily-body .display-switch button:hover { color:var(--text); border-color:var(--line); }
+.display-switch button[aria-pressed="true"],.daily-body .display-switch button[aria-pressed="true"] {
+  border-color:var(--line); color:var(--text); background:var(--button);
+}
+.dashboard-section-controls { display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:space-between; }
+.daily-reward-heading { flex-wrap:wrap; }
+.daily-reward-heading .display-switch { align-self:center; }
+#bossRotationPanel:not(:has(.boss-rotation-list:not([hidden]))) .display-switch { display:none; }
+
+.app:not(.hunt-compact) .board[data-display="list"] { container-type:inline-size; }
+.app:not(.hunt-compact) .board[data-display="list"] .inventory-grid { grid-template-columns:minmax(0,1fr); gap:6px; }
+.app:not(.hunt-compact) .board[data-display="list"] .item-card { padding:6px 9px; gap:4px 5px; }
+.app:not(.hunt-compact) .board[data-display="list"] .slot {
+  min-height:48px; padding:3px 57px 3px 1px;
+  grid-template-columns:26px minmax(0,1fr) auto;
+  grid-template-areas:"icon name time" "icon state time";
+  grid-template-rows:auto auto; gap:3px 8px; align-content:center;
+}
+.app:not(.hunt-compact) .board[data-display="list"] .slot img { width:26px; height:26px; }
+.app:not(.hunt-compact) .board[data-display="list"] .timer-name { padding:0; font-size:15px; }
+.app:not(.hunt-compact) .board[data-display="list"] .timer-under { font-size:23px; white-space:nowrap; text-align:right; }
+.app:not(.hunt-compact) .board[data-display="list"] .timer-state { font-size:10px; }
+.app:not(.hunt-compact) .board[data-display="list"] .slot.sprite-missing .timer-state { grid-column:icon-start / state-end; }
+.app:not(.hunt-compact) .board[data-display="list"] :is(.timer-pin,.timer-options > summary) { top:16px; }
+.app:not(.hunt-compact) .dashboard-editing .board[data-display="list"] .item-card { padding-bottom:40px; }
+@container (max-width:320px) {
+  .app:not(.hunt-compact) .board[data-display="list"] .slot {
+    grid-template-columns:22px minmax(0,1fr);
+    grid-template-areas:"icon name" "icon time" "state state";
+    grid-template-rows:auto auto auto;
+  }
+  .app:not(.hunt-compact) .board[data-display="list"] .slot img { width:22px; height:22px; }
+  .app:not(.hunt-compact) .board[data-display="list"] .timer-under { font-size:20px; text-align:left; }
+  .app:not(.hunt-compact) .board[data-display="list"] .slot.sprite-missing .timer-under { grid-column:1 / -1; }
+  .app:not(.hunt-compact) .board[data-display="list"] .slot.sprite-missing .timer-state { grid-column:1 / -1; }
+}
+
+#bossRotationPanel[data-display="cards"] .boss-rotation-list,
+#dailyRewardOverview[data-display="cards"] .daily-list {
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,165px),1fr)); gap:8px;
+}
+#bossRotationPanel[data-display="cards"] .boss-rotation-row,
+#dailyRewardOverview[data-display="cards"] .daily-reward-row {
+  display:grid; align-items:start; align-content:space-between; gap:8px; min-height:86px;
+  padding:10px; border-radius:8px; background:var(--card);
+}
+#bossRotationPanel[data-display="cards"] .boss-rotation-row:has(>img:not([hidden])) { grid-template-columns:32px minmax(0,1fr); }
+#bossRotationPanel[data-display="cards"] .boss-rotation-row img { width:32px; height:32px; }
+#bossRotationPanel[data-display="cards"] .boss-rotation-row .daily-row-info a,
+#dailyRewardOverview[data-display="cards"] .daily-row-info strong { font-size:14px; }
+#bossRotationPanel[data-display="cards"] .boss-rotation-actions { grid-column:1/-1; }
+#dailyRewardOverview[data-display="cards"] .daily-reward-row button { justify-self:start; }
+@media (pointer:coarse) {
+  .display-switch button,.daily-body .display-switch button { min-height:34px; }
+  .app:not(.hunt-compact) .dashboard-editing .board[data-display="list"] .item-card { padding-bottom:48px; }
+}
+
+/* A dedicated grip keeps card swaps separate from shortening a countdown. */
+.app:not(.hunt-compact) .item-card > .dashboard-grip {
+  display:grid; place-items:center; position:absolute; z-index:2;
+  left:auto; bottom:auto; right:60px; top:9px;
+  min-width:24px; min-height:24px; padding:0;
+  color:var(--muted); background:transparent; border:1px solid transparent;
+}
+.app:not(.hunt-compact) .item-card > .dashboard-grip:is(:hover,:focus-visible) {
+  color:var(--gold); border-color:var(--line); background:var(--tile);
+}
+.app:not(.hunt-compact) .item-card > .dashboard-grip span { font-size:17px; line-height:1; }
+.app:not(.hunt-compact) .item-card .timer-name { padding-right:75px; }
+.app:not(.hunt-compact) .board[data-display="list"] .slot { padding-right:81px; }
+.app:not(.hunt-compact) .board[data-display="list"] .item-card > .dashboard-grip { top:16px; }
+.app:not(.hunt-compact) .dashboard-editing .item-card { padding-bottom:9px; }
+.app:not(.hunt-compact) .dashboard-editing .board[data-display="list"] .item-card { padding-bottom:6px; }
+[data-layout-drop="swap"] { outline:2px solid var(--gold); outline-offset:-2px; }
+@media (pointer:coarse) {
+  .app:not(.hunt-compact) .item-card > .dashboard-grip { min-width:32px; min-height:32px; right:61px; }
+  .app:not(.hunt-compact) .item-card .timer-name { padding-right:83px; }
+  .app:not(.hunt-compact) .board[data-display="list"] .slot { padding-right:89px; }
+}
+
 </style>
 <script>
 try {
@@ -517,7 +642,7 @@ try {
     <details class="dashboard-settings">
       <summary>Settings</summary>
       <div class="dashboard-settings-panel">
-        <div class="dashboard-settings-actions"><button class="theme-toggle" id="themeToggle" type="button">Light mode</button><button type="button" id="backupButton">Backup</button><button type="button" id="huntLoadoutsButton">Loadouts</button></div>
+        <div class="dashboard-settings-actions"><button class="theme-toggle" id="themeToggle" type="button">Light mode</button><button type="button" id="backupButton">Backup</button><button type="button" id="huntLoadoutsButton">Loadouts</button><button type="button" id="editDashboardLayout">Arrange dashboard</button></div>
         <div class="volume-control">
       <button class="volume-toggle" type="button" aria-expanded="false">Sound</button>
       <div class="volume-panel">
@@ -667,13 +792,27 @@ try {
     <p id="bossPickerStatus" role="status" hidden></p>
   </div>
 </dialog>
+<div id="dashboardLayoutBar" class="dashboard-layout-bar" hidden>
+  <p id="dashboardLayoutInstructions">Drag panel grips to arrange the dashboard. Drag a timer grip onto another timer to swap them.</p>
+  <button type="button" id="dashboardLayoutReset">Reset layout</button>
+  <button type="button" id="dashboardLayoutDone">Done</button>
+</div>
+<div class="timer-undo-live" id="dashboardLayoutStatus" role="status" aria-atomic="true"></div>
+<div class="timer-undo-live" id="dashboardDisplayStatus" role="status" aria-atomic="true"></div>
+<span id="timerSwapInstructions" hidden>Drag this grip onto another timer to swap their positions, or press an arrow key to swap with a neighboring timer.</span>
 <div class="workspace">
   <section class="board" aria-labelledby="timers-title">
     <div class="board-toolbar">
       <h2 id="timers-title">Timers</h2>
+      <div class="board-toolbar-actions">
+      <div class="display-switch" role="group" aria-label="Timers display">
+   <button type="button" value="cards" data-panel-mode="timers" aria-pressed="true">Cards</button>
+   <button type="button" value="list" data-panel-mode="timers" aria-pressed="false">List</button>
+ </div>
       <div class="filter" role="group" aria-label="Filter timers">
         <button id="allTimers" type="button" aria-pressed="true">All</button>
         <button id="runningTimers" type="button" aria-pressed="false">Running</button>
+      </div>
       </div>
     </div>
     <div class="inventory-grid" id="inventoryGrid"></div>
@@ -725,6 +864,10 @@ try {
       <div class="daily-reward-heading">
         <h3 id="dailyRewardTitle">Daily rewards</h3>
         <span class="daily-reward-progress" id="dailyRewardProgress"></span>
+        <div class="display-switch" role="group" aria-label="Daily rewards display">
+   <button type="button" value="cards" data-panel-mode="rewards" aria-pressed="false">Cards</button>
+   <button type="button" value="list" data-panel-mode="rewards" aria-pressed="true">List</button>
+ </div>
       </div>
       <ul class="daily-list" id="dailyRewardList" aria-label="Daily rewards by character"></ul>
     </section>
@@ -765,7 +908,12 @@ try {
   <summary>Boss rotation <span id="bossRotationSummary"></span></summary>
   <div class="daily-body">
     <p id="bossRotationBoard"></p>
-    <div><button id="bossPickerOpen" type="button">Choose bosses</button></div>
+    <div class="dashboard-section-controls"><button id="bossPickerOpen" type="button">Choose bosses</button>
+      <div class="display-switch" role="group" aria-label="Boss rotation display">
+   <button type="button" value="cards" data-panel-mode="bosses" aria-pressed="false">Cards</button>
+   <button type="button" value="list" data-panel-mode="bosses" aria-pressed="true">List</button>
+ </div>
+    </div>
     <p id="bossRotationEmpty">No bosses selected for this board.</p>
     <div id="bossOtherBoards" hidden>
       <p>Tracked bosses on other boards:</p>
@@ -1081,6 +1229,7 @@ function buildInventory() {
 
     setupCardEvents(card, item);
   });
+  document.dispatchEvent(new Event("tibia-inventory-built"));
 }
 
 function setupCardEvents(card, item) {
@@ -3329,6 +3478,8 @@ function readHuntBackupSettings() {
       compact:localStorage.getItem(huntBackupKeys.compact) === "1",
       warnings:JSON.parse(localStorage.getItem(huntBackupKeys.warnings)) || {},
       loadouts:readHuntLoadouts(),
+      dashboardLayout:readDashboardLayout(),
+      dashboardDisplay:readDashboardDisplay(),
       boardLoadoutPins:Object.fromEntries(boardIds().map(function(id) { return [id,readBoardLoadoutPinState(id)]; }))
     };
   } catch (error) {
@@ -3372,7 +3523,9 @@ function validatedHuntBackup(input, knownTimers, characterIds) {
   }
   return {
     pins:knownPins(input.pins), boardPins:boardPins, boardLoadoutPins:boardLoadoutPins,
-    compact:input.compact, warnings:warnings, loadouts:loadouts
+    compact:input.compact, warnings:warnings, loadouts:loadouts,
+    dashboardLayout:input.dashboardLayout === undefined ? undefined : normalizeDashboardLayout(input.dashboardLayout),
+    dashboardDisplay:input.dashboardDisplay === undefined ? undefined : normalizeDashboardDisplay(input.dashboardDisplay)
   };
 }
 function validatedBackup(backup) {
@@ -3531,6 +3684,8 @@ function writeBackupSettings(settings) {
     [huntBackupKeys.compact, settings.hunt.compact ? "1" : "0"],
     [huntBackupKeys.warnings, JSON.stringify(settings.hunt.warnings)]
   );
+  if (settings.hunt?.dashboardLayout) changes.push([dashboardLayoutKey,JSON.stringify(settings.hunt.dashboardLayout)]);
+  if (settings.hunt?.dashboardDisplay) changes.push([dashboardDisplayKey,JSON.stringify(settings.hunt.dashboardDisplay)]);
   if (settings.hunt) {
     var byStorageKey = Object.create(null);
     Object.keys(localStorage).forEach(function(key) {
@@ -4412,7 +4567,8 @@ renderLoadoutControls();
     if(view.win.closed) { cleanup(view); return; }
     const theme=document.documentElement.dataset.theme;
     if(view.doc.documentElement.dataset.theme!==theme) view.doc.documentElement.dataset.theme=theme;
-    const active=Array.from(inventory.children).filter(card=>huntPinned.has(card.dataset.key));
+    const active=sortedPopoutCards(inventory);
+    const focused=view.doc.activeElement;
     const keys=new Set(active.map(card=>card.dataset.key));
     view.byKey.forEach((piece,key)=>{if(!keys.has(key)) {piece.row.remove();view.byKey.delete(key);}});
     active.forEach((card,index)=>{
@@ -4439,6 +4595,7 @@ renderLoadoutControls();
       if(!src && piece.img.hasAttribute("src")) {piece.img.removeAttribute("src");piece.img.hidden=true;}
     });
     view.empty.hidden=active.length!==0;
+    if (focused?.isConnected && focused !== view.doc.activeElement && focused.matches(".timer-window-row")) focused.focus({preventScroll:true});
   }
   trigger.addEventListener("click",async event=>{
     if(session) {
@@ -4504,7 +4661,7 @@ renderLoadoutControls();
   function draw(view) {
     if(view!==current) return;
     const light=document.documentElement.dataset.theme==="light";
-    const pins=Array.from(inventory.children).filter(card=>huntPinned.has(card.dataset.key));
+    const pins=sortedPopoutCards(inventory);
     const maxRows=18;
     const rows=pins.slice(0,maxRows).map(card=>{
       const timer=timers[card.dataset.key], active=timer&&!timer.finished, paused=active&&timerPaused(timer);
@@ -4635,6 +4792,368 @@ renderLoadoutControls();
   },true);
   if(capable()) button.title="Pop out timer display (Alt-click for interactive PiP, Shift-click for a regular window)";
   window.addEventListener("pagehide",()=>{if(current)reset(current);});
+})();
+
+function sortedPopoutCards(inventory) {
+  function remaining(card) {
+    const timer = timers[card.dataset.key];
+    // Match the countdown on screen, including a paused timer or the current Familiar phase.
+    return timer && !timer.finished ? timerPhaseSeconds(timer,timer.time) : Infinity;
+  }
+  return Array.from(inventory.children).filter(card => huntPinned.has(card.dataset.key))
+    .sort((a,b) => remaining(a) - remaining(b));
+}
+var dashboardLayoutKey = "tibiaDashboardLayoutV1";
+var dashboardPanels = {
+  session:"This board", timers:"Timers", today:"Today", dailies:"Character dailies",
+  bosses:"Boss rotation", alerts:"Recent alerts"
+};
+function normalizeDashboardLayout(value) {
+  value = value && typeof value === "object" ? value : {};
+  var ids = Object.keys(dashboardPanels);
+  function uniqueStrings(list) {
+    return Array.isArray(list) ? Array.from(new Set(list.filter(function(key) {
+      return typeof key === "string" && key.length <= 110;
+    }))) : [];
+  }
+  var panels = uniqueStrings(value.panels).filter(function(key) { return ids.includes(key); });
+  var side = Array.isArray(value.side) ? uniqueStrings(value.side).filter(function(key) {
+    return ids.includes(key);
+  }) : ids.filter(function(key) { return key !== "timers"; });
+  ids.forEach(function(key) {
+    if (panels.includes(key)) return;
+    panels.push(key);
+    if (key !== "timers" && !side.includes(key)) side.push(key);
+  });
+  return {panels:panels, side:side, timers:uniqueStrings(value.timers)};
+}
+function readDashboardLayout() {
+  try { return normalizeDashboardLayout(JSON.parse(localStorage.getItem(dashboardLayoutKey))); }
+  catch (_) { return normalizeDashboardLayout(); }
+}
+(function() {
+  const workspace = document.querySelector(".workspace");
+  const inventory = document.getElementById("inventoryGrid");
+  const edit = document.getElementById("editDashboardLayout");
+  const bar = document.getElementById("dashboardLayoutBar");
+  const done = document.getElementById("dashboardLayoutDone");
+  const status = document.getElementById("dashboardLayoutStatus");
+  const narrow = matchMedia("(max-width:820px)");
+  const names = dashboardPanels;
+  const selectors = {
+    session:".session", timers:".board", today:"#todayPanel", dailies:"#dailyPanel",
+    bosses:"#bossRotationPanel", alerts:"#recentAlertsPanel"
+  };
+  const ids = Object.keys(names);
+  const wrappers = Object.create(null);
+  const oldRail = workspace.querySelector(".side-rail");
+  const columns = ["main","side"].map(key => {
+    const lane = document.createElement("div");
+    lane.className = "dashboard-lane";
+    lane.dataset.lane = key;
+    workspace.append(lane);
+    return lane;
+  });
+  let layout = readDashboardLayout();
+  let editing = false;
+  let drag = null;
+  let frame = 0;
+  let marked = null;
+
+  function handle(kind, name) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "dashboard-grip";
+    button.dataset.grip = kind;
+    button.setAttribute("aria-label","Move " + name);
+    button.setAttribute("aria-describedby",kind === "timer" ? "timerSwapInstructions" : "dashboardLayoutInstructions");
+    button.setAttribute("aria-keyshortcuts","ArrowUp ArrowDown ArrowLeft ArrowRight");
+    button.title = kind === "timer" ? "Drag to swap with another timer" : "Drag to move " + name + " or use arrow keys";
+    const icon = document.createElement("span");
+    icon.setAttribute("aria-hidden","true");
+    icon.textContent = "⠿";
+    button.append(icon);
+    if (kind === "panel") button.append(document.createTextNode(" " + name));
+    return button;
+  }
+  ids.forEach(key => {
+    const wrapper = document.createElement("div");
+    wrapper.className = "dashboard-panel";
+    wrapper.dataset.panel = key;
+    if (key !== "timers" && key !== "session") wrapper.classList.add("hunt-compact-hide");
+    wrapper.append(handle("panel",names[key]),workspace.querySelector(selectors[key]));
+    wrappers[key] = wrapper;
+  });
+  oldRail.remove();
+
+  function place(parent, items) {
+    let next = parent.firstElementChild;
+    for (const item of items) {
+      if (item !== next) parent.insertBefore(item,next);
+      next = item.nextElementSibling;
+    }
+  }
+  function applyPanels() {
+    const compact = huntApp.classList.contains("hunt-compact");
+    const single = compact || narrow.matches;
+    workspace.classList.toggle("dashboard-single",single);
+    const order = compact ? ids : layout.panels;
+    place(columns[0],order.filter(key => single || !layout.side.includes(key)).map(key => wrappers[key]));
+    if (!single) place(columns[1],order.filter(key => layout.side.includes(key)).map(key => wrappers[key]));
+  }
+  function applyCards() {
+    const cards = Array.from(inventory.children);
+    const order = new Map(layout.timers.map((key,i) => [key,i]));
+    cards.sort((a,b) => (order.get(a.dataset.key) ?? Infinity) - (order.get(b.dataset.key) ?? Infinity));
+    cards.forEach(card => {
+      if (!card.querySelector(".dashboard-grip")) card.append(handle("timer",card.dataset.name));
+    });
+    place(inventory,cards);
+  }
+  function save() {
+    try {
+      localStorage.setItem(dashboardLayoutKey,JSON.stringify(layout));
+      return true;
+    } catch (_) {
+      status.textContent = "Layout changed, but this browser couldn’t save it.";
+      return false;
+    }
+  }
+  function enter(value, focus) {
+    if (!value) cancel();
+    editing = value;
+    workspace.classList.toggle("dashboard-editing",value);
+    bar.hidden = !value;
+    if (focus) (value ? done : edit).focus();
+  }
+  function mark(element, mode) {
+    if (marked) delete marked.dataset.layoutDrop;
+    marked = element;
+    if (element) element.dataset.layoutDrop = mode;
+  }
+  function cancel() {
+    if (drag) {
+      const current = drag;
+      drag = null;
+      current.item.classList.remove("dashboard-dragging");
+      if (workspace.hasPointerCapture(current.id)) workspace.releasePointerCapture(current.id);
+    }
+    cancelAnimationFrame(frame);
+    frame = 0;
+    mark(null);
+  }
+  function itemKey(item,kind) {
+    return kind === "panel" ? item.dataset.panel : item.dataset.key;
+  }
+  function move(item,kind,target,before,lane,focus) {
+    if (item === target) return;
+    const key = itemKey(item,kind);
+    if (kind === "panel") {
+      const list = layout.panels.filter(id => id !== key);
+      const index = target ? list.indexOf(itemKey(target,kind)) : list.length;
+      list.splice(index + (target && !before ? 1 : 0),0,key);
+      layout.panels = list;
+      if (!narrow.matches) {
+        layout.side = layout.side.filter(id => id !== key);
+        if (lane === columns[1]) layout.side.push(key);
+      }
+      applyPanels();
+    } else {
+      if (!target) return;
+      const order = Array.from(inventory.children,card => card.dataset.key);
+      const a = order.indexOf(key), b = order.indexOf(target.dataset.key);
+      if (a < 0 || b < 0) return;
+      [order[a],order[b]] = [order[b],order[a]];
+      layout.timers = order;
+      applyCards();
+    }
+    if (save()) status.textContent = kind === "panel" ? names[key] + " moved." :
+      item.dataset.name + " swapped with " + target.dataset.name + ".";
+    if (focus) item.querySelector(".dashboard-grip").focus({preventScroll:true});
+  }
+  function dropAt(x,y,active) {
+    const hit = document.elementFromPoint(x,y);
+    if (!hit) return null;
+    if (active.kind === "timer") {
+      const target = hit.closest(".item-card");
+      if (!target || target === active.item || !inventory.contains(target)) return null;
+      return {target};
+    }
+    const lane = hit.closest(".dashboard-lane");
+    if (!lane) return null;
+    const candidates = Array.from(lane.children).filter(el => el !== active.item);
+    // Compare the panel midpoints, including the gaps between panels and the empty column.
+    for (const target of candidates) {
+      const rect = target.getBoundingClientRect();
+      if (y < rect.top + rect.height/2) return {target,before:true,lane};
+    }
+    return {target:candidates.at(-1),before:false,lane};
+  }
+  function refreshDrag() {
+    if (!drag || !drag.moved) return;
+    drag.drop = dropAt(drag.x,drag.y,drag);
+    const dest = drag.drop;
+    mark(dest ? dest.target || dest.lane : null,
+      drag.kind === "timer" ? "swap" : !dest?.target ? "empty" : (dest.before ? "above" : "below"));
+  }
+  function scrollDuringDrag() {
+    frame = 0;
+    if (!drag || !drag.moved) return;
+    const y = drag.y;
+    const edge = 56;
+    const dy = y < edge ? -Math.ceil((edge-y)/3) :
+      y > innerHeight-edge ? Math.ceil((y-innerHeight+edge)/3) : 0;
+    if (dy) {
+      const start = scrollY;
+      scrollBy(0,dy);
+      if (scrollY !== start) refreshDrag();
+    }
+    frame = requestAnimationFrame(scrollDuringDrag);
+  }
+  workspace.addEventListener("pointerdown",event => {
+    const grip = event.target.closest(".dashboard-grip");
+    if (!grip || drag || event.button !== 0 || !event.isPrimary || huntCompact) return;
+    if (!editing && grip.dataset.grip !== "timer") return;
+    const kind = grip.dataset.grip;
+    const item = grip.parentElement;
+    drag = {id:event.pointerId,kind,item,x0:event.clientX,y0:event.clientY,moved:false};
+    workspace.setPointerCapture(event.pointerId);
+  });
+  workspace.addEventListener("pointermove",event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    drag.x = event.clientX;
+    drag.y = event.clientY;
+    if (!drag.moved && Math.hypot(drag.x-drag.x0,drag.y-drag.y0) < 6) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      drag.item.classList.add("dashboard-dragging");
+      frame = requestAnimationFrame(scrollDuringDrag);
+    }
+    refreshDrag();
+  });
+  workspace.addEventListener("pointerup",event => {
+    if (!drag || drag.id !== event.pointerId) return;
+    const {item,kind,moved} = drag;
+    const dest = moved ? dropAt(event.clientX,event.clientY,drag) : null;
+    cancel();
+    if (dest) move(item,kind,dest.target,dest.before,dest.lane,false);
+  });
+  ["pointercancel","lostpointercapture"].forEach(type => workspace.addEventListener(type,event => {
+    if (drag?.id === event.pointerId) cancel();
+  }));
+  workspace.addEventListener("keydown",event => {
+    if (huntCompact || !["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)) return;
+    const grip = event.target.closest(".dashboard-grip");
+    if (!grip || (!editing && grip.dataset.grip !== "timer")) return;
+    const kind = grip.dataset.grip;
+    const item = grip.parentElement;
+    const parent = item.parentElement;
+    const previous = event.key === "ArrowUp" || event.key === "ArrowLeft";
+    const horizontal = event.key === "ArrowLeft" || event.key === "ArrowRight";
+    event.preventDefault();
+    if (kind === "panel" && horizontal && !narrow.matches) {
+      const lane = columns[previous ? 0 : 1];
+      if (lane !== parent) move(item,kind,null,false,lane,true);
+      return;
+    }
+    const peers = Array.from(parent.children).filter(node => !node.hidden);
+    const index = peers.indexOf(item);
+    const tracks = kind === "timer" ? getComputedStyle(inventory).gridTemplateColumns.split(" ").length : 1;
+    if (kind === "timer" && horizontal && (previous ? index % tracks === 0 : index % tracks === tracks - 1)) return;
+    const step = kind === "timer" && !horizontal ? tracks : 1;
+    const neighbor = peers[index+(previous ? -step : step)];
+    if (neighbor && neighbor !== item) move(item,kind,neighbor,previous,parent,true);
+  });
+
+  edit.addEventListener("click",() => {
+    document.querySelector(".dashboard-settings").open = false;
+    enter(true,true);
+  });
+  done.addEventListener("click",() => {
+    enter(false,false);
+    document.querySelector(".dashboard-settings > summary").focus();
+  });
+  document.getElementById("dashboardLayoutReset").addEventListener("click",() => {
+    cancel();
+    layout = normalizeDashboardLayout();
+    // Inventory rebuild restores catalog/addition order without recreating sessions.
+    applyPanels();
+    buildInventory();
+    renderTimers();
+    if (save()) status.textContent = "Default layout restored.";
+  });
+  document.addEventListener("keydown",event => {
+    if (event.key !== "Escape" || (!editing && !drag) || document.querySelector("dialog[open]")) return;
+    if (drag) cancel();
+    else {
+      enter(false,false);
+      document.querySelector(".dashboard-settings > summary").focus();
+    }
+  });
+  document.addEventListener("tibia-inventory-built",() => { cancel(); applyCards(); });
+  new MutationObserver(() => {
+    if (huntApp.classList.contains("hunt-compact")) enter(false,false);
+    applyPanels();
+  }).observe(huntApp,{attributes:true,attributeFilter:["class"]});
+  narrow.addEventListener("change",() => {cancel(); applyPanels();});
+  window.addEventListener("storage",event => {
+    if (event.key !== dashboardLayoutKey && event.key !== null) return;
+    cancel();
+    layout = readDashboardLayout();
+    applyPanels();
+    // An empty saved timer order means the original catalog order.
+    if (!layout.timers.length) {buildInventory(); renderTimers();}
+    else applyCards();
+  });
+  applyPanels();
+  applyCards();
+})();
+
+var dashboardDisplayKey = "tibiaDashboardDisplayV1";
+function normalizeDashboardDisplay(saved) {
+  const valid = value => value === "cards" || value === "list";
+  return {
+    timers:valid(saved?.timers) ? saved.timers : "cards",
+    bosses:valid(saved?.bosses) ? saved.bosses : "list",
+    rewards:valid(saved?.rewards) ? saved.rewards : "list"
+  };
+}
+function readDashboardDisplay() {
+  try { return normalizeDashboardDisplay(JSON.parse(localStorage.getItem(dashboardDisplayKey))); }
+  catch (_) { return normalizeDashboardDisplay(); }
+}
+(function() {
+  const panels = {
+    timers:document.querySelector(".board"),
+    bosses:document.getElementById("bossRotationPanel"),
+    rewards:document.getElementById("dailyRewardOverview")
+  };
+  const controls = Array.from(document.querySelectorAll(".display-switch button"));
+  const status = document.getElementById("dashboardDisplayStatus");
+  function paint(value) {
+    for (const [key,panel] of Object.entries(panels)) panel.dataset.display = value[key];
+    for (const button of controls) button.setAttribute("aria-pressed",String(value[button.dataset.panelMode] === button.value));
+  }
+  let current = readDashboardDisplay();
+  paint(current);
+  for (const button of controls) button.addEventListener("click",() => {
+    const key = button.dataset.panelMode;
+    if (current[key] === button.value) return;
+    current = {...current,[key]:button.value};
+    paint(current);
+    try {
+      localStorage.setItem(dashboardDisplayKey,JSON.stringify(current));
+      status.textContent = "";
+    } catch (_) {
+      status.textContent = "Display changed, but this browser couldn’t save it.";
+    }
+  });
+  window.addEventListener("storage",event => {
+    if (event.key === dashboardDisplayKey || event.key === null) {
+      current = readDashboardDisplay();
+      paint(current);
+    }
+  });
 })();
 
 </script>
