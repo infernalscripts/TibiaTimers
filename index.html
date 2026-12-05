@@ -190,7 +190,7 @@ h2 { margin:0; font:600 23px/1.1 Georgia,serif; }
 .hunt-compact .masthead { min-height:0; grid-template-columns:minmax(0,1fr) auto; padding:7px 8px; gap:5px; }
 .hunt-compact .masthead h1 img { width:min(135px,100%); }
 .hunt-compact .banner-actions { justify-content:flex-end; }
-.hunt-compact .banner-actions > :not(#compactHuntButton):not(#huntLoadoutQuick):not(#huntLoadoutAnnouncement):not(#compactFloatButton):not(#compactFloatStatus):not(.timer-board-picker),
+.hunt-compact .banner-actions > :not(.toolbar-icons):not(#huntLoadoutQuick):not(#huntLoadoutAnnouncement):not(.timer-board-picker),
 .hunt-compact > .reset-strip,
 .hunt-compact > .event-strip,
 .hunt-compact > .daily-panel,
@@ -376,7 +376,7 @@ h2 { margin:0; font:600 23px/1.1 Georgia,serif; }
 .masthead-title-fallback { color:var(--gold); font:700 29px/1 Georgia,serif; }
 .hunt-compact .masthead-title-fallback { font-size:clamp(17px,5vw,25px); }
 .hunt-compact .banner-actions { display:contents; }
-.hunt-compact #compactHuntButton { grid-row:1; grid-column:2; justify-self:end; min-height:32px; }
+.hunt-compact .toolbar-icons { grid-row:1; grid-column:2; justify-self:end; }
 .hunt-compact .timer-board-picker { grid-row:2; grid-column:1; min-width:0; width:100%; }
 .hunt-compact .timer-board-picker select { min-width:0; max-width:none; flex:1 1 0; min-height:31px; }
 .hunt-compact .banner-actions > .hunt-loadout-quick { grid-row:2; grid-column:2; width:100%; max-width:none; min-height:31px; }
@@ -456,9 +456,27 @@ h2 { margin:0; font:600 23px/1.1 Georgia,serif; }
 #bossBackdateStatus { color:var(--gold); }
 
 
-#compactFloatStatus:not(:empty) { display:block; font-size:11px; color:var(--gold); padding:3px 4px; max-width:32ch; }
-.hunt-compact .banner-actions > #compactFloatButton { grid-row:3; grid-column:2; justify-self:end; min-height:30px; }
-.hunt-compact .banner-actions > #compactFloatStatus:not(:empty) { grid-row:4; grid-column:1/-1; }
+
+/* Normal pop-out status is announced but never takes up toolbar space. */
+#compactFloatStatus:not([data-attention]) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; margin:0; padding:0; }
+#compactFloatStatus[data-attention] { grid-column:1/-1; margin:0; color:var(--gold); font-size:11px; line-height:1.35; }
+.toolbar-icons { display:flex; flex:none; align-items:center; gap:5px; }
+.toolbar-icons :is(.toolbar-icon,.dashboard-settings > summary) {
+  box-sizing:border-box; display:grid; place-items:center; width:34px; min-width:34px;
+  height:34px; min-height:34px; padding:0; color:var(--muted);
+}
+.toolbar-icons .dashboard-settings { margin:0; }
+.toolbar-icons svg { display:block; width:19px; height:19px; pointer-events:none; }
+.toolbar-icons .toolbar-icon:is(:hover,[aria-pressed="true"]),
+.toolbar-icons .dashboard-settings:is([open],:hover) > summary { color:var(--gold); border-color:var(--gold); }
+.toolbar-icons .toolbar-exit-compact,
+.toolbar-icons [aria-pressed="true"] > .toolbar-enter-compact { display:none; }
+.toolbar-icons [aria-pressed="true"] > .toolbar-exit-compact { display:block; }
+.toolbar-icons [aria-pressed="true"] .toolbar-pip-pane { fill:currentColor; }
+@media (max-width:365px) {
+  .toolbar-icons { gap:3px; }
+  .toolbar-icons :is(.toolbar-icon,.dashboard-settings > summary) { width:32px; min-width:32px; height:32px; min-height:32px; }
+}
 .floating-compact.app { width:calc(100% - 16px); margin:8px auto 16px; }
 .floating-compact-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:7px; align-items:center; padding:7px 10px; background:var(--surface); border:1px solid var(--line); border-top:2px solid var(--gold); border-radius:8px; }
 .floating-compact-head strong { color:var(--gold); font:700 19px/1 Georgia,serif; }
@@ -700,6 +718,10 @@ body.timer-window { margin:0; min-height:100vh; box-sizing:border-box; }
 #startHuntButton { color:var(--green); border-color:var(--green); }
 #huntStartGroupField { display:grid; gap:4px; min-width:0; }
 #huntStartGroup { max-width:100%; min-width:0; }
+.app:not(.hunt-compact) .workspace.dashboard-sidebar-collapsed { grid-template-columns:minmax(0,1fr); }
+.toolbar-icons #dashboardSidebarToggle:hover { color:var(--text); border-color:var(--line); }
+#dashboardSidebarToggle[aria-expanded="true"] .sidebar-toggle-show,
+#dashboardSidebarToggle[aria-expanded="false"] .sidebar-toggle-hide { display:none; }
 </style>
 <script>
 try {
@@ -723,11 +745,17 @@ try {
     <select id="huntLoadoutQuick" class="hunt-loadout-quick" aria-label="Apply Hunt loadout" hidden></select>
     <button id="startHuntButton" type="button" hidden>Start hunt</button>
     <button class="add-timer-slot" id="addTimerButton" type="button">+ Add timer</button>
-    <button type="button" id="compactHuntButton" aria-pressed="false">Compact</button>
-    <button type="button" id="compactFloatButton" aria-pressed="false">Pop out</button>
-    <span id="compactFloatStatus" role="status"></span>
+    <div class="toolbar-icons" role="group" aria-label="View controls">
+    <button class="toolbar-icon" type="button" id="compactHuntButton" aria-pressed="false" aria-label="Compact" title="Compact"><svg class="toolbar-enter-compact" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3v5H3m13-5v5h5M3 16h5v5m13-5h-5v5"/></svg><svg class="toolbar-exit-compact" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></svg></button>
+    <button class="toolbar-icon" type="button" id="compactFloatButton" aria-pressed="false" aria-label="Pop out Compact" title="Pop out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="18" height="15" rx="2"/><rect class="toolbar-pip-pane" x="11.5" y="11" width="6.5" height="5.5" rx="1"/></svg></button>
+    <button class="toolbar-icon" type="button" id="dashboardSidebarToggle" aria-label="Show sidebar" title="Show sidebar" aria-expanded="false" aria-controls="dashboardWorkspace">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M14 5v14"/>
+        <path class="sidebar-toggle-hide" d="m16.5 9.5 2.5 2.5-2.5 2.5"/><path class="sidebar-toggle-show" d="m19 9.5-2.5 2.5 2.5 2.5"/>
+      </svg>
+    </button>
     <details class="dashboard-settings">
-      <summary>Settings</summary>
+      <summary aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.8 3.2h4.4l.6 2.4a7 7 0 0 1 1.4.8l2.4-.7 2.2 3.8-1.8 1.7a7 7 0 0 1 0 1.6l1.8 1.7-2.2 3.8-2.4-.7a7 7 0 0 1-1.4.8l-.6 2.4H9.8l-.6-2.4a7 7 0 0 1-1.4-.8l-2.4.7-2.2-3.8L5 12.8a7 7 0 0 1 0-1.6L3.2 9.5l2.2-3.8 2.4.7a7 7 0 0 1 1.4-.8z"/><circle cx="12" cy="12" r="3"/></svg></summary>
       <div class="dashboard-settings-panel">
         <div class="dashboard-settings-actions"><button class="theme-toggle" id="themeToggle" type="button">Light mode</button><button type="button" id="backupButton">Backup</button><button type="button" id="huntLoadoutsButton">Loadouts</button><button type="button" id="editDashboardLayout">Arrange dashboard</button><button type="button" id="quickFindOpen" aria-keyshortcuts="Control+k Meta+k">Quick find</button></div>
         <div class="volume-control">
@@ -742,10 +770,12 @@ try {
     <label class="popout-setting" title="Hide idle and finished pins in the pop-out. Paused timers still show.">
       <input id="popoutRunningOnly" type="checkbox"> Pop-out: Running only
     </label>
-    <p class="tibiatimers-build">Build 2026.12.05.10</p>
+    <p class="tibiatimers-build">Build 2026.12.05.13</p>
       </div>
     </details>
+    </div>
   </div>
+  <p id="compactFloatStatus" role="status" aria-atomic="true"></p>
 </header>
 <dialog class="timer-dialog" id="exactTimerDialog" aria-labelledby="exactTimerTitle">
   <form id="exactTimerForm">
@@ -956,7 +986,7 @@ try {
 <div class="timer-undo-live" id="dashboardLayoutStatus" role="status" aria-atomic="true"></div>
 <div class="timer-undo-live" id="dashboardDisplayStatus" role="status" aria-atomic="true"></div>
 <span id="timerSwapInstructions" hidden>Drag this grip onto another timer to swap their positions, or press an arrow key to swap with a neighboring timer.</span>
-<div class="workspace">
+<div class="workspace" id="dashboardWorkspace">
   <section class="board" aria-labelledby="timers-title">
     <div class="board-toolbar">
       <h2 id="timers-title">Timers</h2>
@@ -2854,10 +2884,18 @@ function migrateCharacterPins() {
 huntPinned = readHuntPins("shared");
 try { huntCompact = localStorage.getItem(huntCompactKey) === "1"; } catch (error) {}
 
+function setPopoutToolbarStatus(text,attention) {
+  var el = document.getElementById("compactFloatStatus");
+  el.toggleAttribute("data-attention",Boolean(attention && text));
+  if (el.textContent !== text) el.textContent = text;
+}
 function showCompactHuntView() {
   huntApp.classList.toggle("hunt-compact", huntCompact);
   huntCompactButton.setAttribute("aria-pressed", String(huntCompact));
-  huntCompactButton.textContent = huntCompact ? "Exit compact" : "Compact";
+
+  var label = huntCompact ? "Exit compact" : "Compact";
+  huntCompactButton.setAttribute("aria-label",label);
+  huntCompactButton.title = label;
 }
 showCompactHuntView();
 huntCompactButton.addEventListener("click", function() {
@@ -4190,6 +4228,7 @@ function readHuntBackupSettings() {
       warnings:JSON.parse(localStorage.getItem(huntBackupKeys.warnings)) || {},
       loadouts:readHuntLoadouts(),
       dashboardLayout:readDashboardLayout(),
+      dashboardSidebarCollapsed:readSidebarCollapsed(),
       timerGroups:readTimerGroups(),
       repeatModes:captureRepeatModes(),
       popoutRunningOnly:popoutRunningOnlyEnabled(),
@@ -4239,6 +4278,7 @@ function validatedHuntBackup(input, knownTimers, characterIds) {
     pins:knownPins(input.pins), boardPins:boardPins, boardLoadoutPins:boardLoadoutPins,
     compact:input.compact, warnings:warnings, loadouts:loadouts,
     dashboardLayout:input.dashboardLayout === undefined ? undefined : normalizeDashboardLayout(input.dashboardLayout),
+    dashboardSidebarCollapsed:typeof input.dashboardSidebarCollapsed === "boolean" ? input.dashboardSidebarCollapsed : undefined,
     popoutRunningOnly:typeof input.popoutRunningOnly === "boolean" ? input.popoutRunningOnly : undefined,
     repeatModes:validateRepeatModes(input.repeatModes,knownTimers,characterIds),
     timerGroups:input.timerGroups === undefined ? undefined : normalizeTimerGroups(input.timerGroups,knownTimers),
@@ -4454,6 +4494,7 @@ function writeBackupSettings(settings) {
     [huntBackupKeys.warnings, JSON.stringify(settings.hunt.warnings)]
   );
   if (settings.hunt?.dashboardLayout) changes.push([dashboardLayoutKey,JSON.stringify(settings.hunt.dashboardLayout)]);
+  if (typeof settings.hunt?.dashboardSidebarCollapsed === "boolean") changes.push([dashboardSidebarKey,settings.hunt.dashboardSidebarCollapsed ? "1" : "0"]);
   if (typeof settings.hunt?.popoutRunningOnly === "boolean") changes.push([popoutRunningOnlyKey,settings.hunt.popoutRunningOnly ? "1" : "0"]);
   if (settings.hunt?.repeatModes) {
     var ids = new Set(Object.keys(settings.hunt.repeatModes));
@@ -5743,17 +5784,15 @@ renderLoadoutControls();
 <script>
 (function() {
   const trigger=document.getElementById("compactFloatButton");
-  const miniStatus=document.getElementById("compactFloatStatus");
   const inventory=document.getElementById("inventoryGrid");
   let session=null, opening=false, preferPopup=false;
   function setText(el, value) { if(el.textContent!==value) el.textContent=value; }
-  function status(text) { setText(miniStatus,text); }
+  function status(text,attention) { setPopoutToolbarStatus(text,attention); }
   function supportsPiP() {
     return window.isSecureContext && typeof window.documentPictureInPicture?.requestWindow==="function" && window===window.top;
   }
   function restoreButton() {
     trigger.disabled=false;
-    trigger.textContent=preferPopup?"Open window":"Pop out";
     trigger.setAttribute("aria-label",preferPopup?"Open Compact in a regular window":"Pop out Compact");
     trigger.title=preferPopup?"Open a regular window (not always on top)":"Open the Compact timer window (Shift-click for a regular window)";
     trigger.setAttribute("aria-pressed","false");
@@ -5824,7 +5863,6 @@ renderLoadoutControls();
     doc.addEventListener("keydown",event=>{if(event.key==="Escape") stop(view);});
     view.observer=new MutationObserver(()=>refresh(view));
     view.observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
-    trigger.textContent="Close pop-out";
     trigger.setAttribute("aria-label","Close floating Compact window");
     trigger.setAttribute("aria-pressed","true");
     trigger.title="Close the Compact timer window";
@@ -5908,18 +5946,18 @@ renderLoadoutControls();
           native=true;
         } catch(error) {
           preferPopup=true;
-          status("Picture-in-picture isn’t available here. Click Open window for a regular pop-out.");
+          status("Picture-in-picture isn’t available here. Click the pop-out icon again for a regular window.",true);
           return;
         }
       } else {
         win=window.open("about:blank","_blank","popup,width="+width+",height="+height+",resizable=yes");
-        if(!win) {status("Pop-up blocked. Allow pop-ups for this page and try again.");return;}
+        if(!win) {status("Pop-up blocked. Allow pop-ups for this page and try again.",true);return;}
       }
       mount(win,native);
     } catch(error) {
       if(win) {try {win.close();} catch(err) {}}
       if(session) cleanup(session);
-      status("Could not open Compact in a separate window.");
+      status("Could not open Compact in a separate window.",true);
     } finally {
       opening=false;
       if(session) trigger.disabled=false;
@@ -5935,7 +5973,6 @@ renderLoadoutControls();
 <script>
 (function() {
   const button=document.getElementById("compactFloatButton");
-  const status=document.getElementById("compactFloatStatus");
   const inventory=document.getElementById("inventoryGrid");
   let current=null, pending=false, mediaUnavailable=false;
   // Chromium applies a minimum window height while preserving the video aspect
@@ -6029,12 +6066,11 @@ renderLoadoutControls();
     view.video.pause();
     view.stream?.getTracks().forEach(track=>track.stop());
     view.video.srcObject=null; view.video.remove();
-    button.textContent="Pop out";
     button.setAttribute("aria-label","Pop out Compact");
     button.setAttribute("aria-pressed","false");
     button.disabled=false;
     button.title="Pop out timer display (Alt-click for interactive PiP, Shift-click for a regular window)";
-    status.textContent="";
+    setPopoutToolbarStatus("");
   }
   function metadata(video) {
     if(video.readyState>=1) return Promise.resolve();
@@ -6073,18 +6109,18 @@ renderLoadoutControls();
       if(current!==view) return;
       await video.requestPictureInPicture();
       if(current!==view) return;
-      button.textContent="Close pop-out"; button.setAttribute("aria-pressed","true");
+      button.setAttribute("aria-pressed","true");
       button.setAttribute("aria-label","Close floating Compact window");
       button.title="Close the floating timer display";
-      status.textContent="Timer display opened. Controls stay in the main tab.";
+      setPopoutToolbarStatus("Timer display opened. Controls stay in the main tab.");
       view.observer=new MutationObserver(()=>draw(view));
       view.observer.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
       draw(view);
     } catch(error) {
       reset(view);
       if(error?.name!=="NotAllowedError") mediaUnavailable=true;
-      status.textContent=mediaUnavailable?"Media picture-in-picture isn’t available here. Click Pop out for the interactive window.":
-        "Click Pop out again, or Alt-click for the interactive window.";
+      setPopoutToolbarStatus(mediaUnavailable?"Media picture-in-picture isn’t available here. Click the pop-out icon for the interactive window.":
+        "Click the pop-out icon again, or Alt-click for the interactive window.",true);
     } finally {pending=false; button.disabled=false;}
   }
   const oldRefresh=window.refreshFloatingCompact;
@@ -6191,6 +6227,10 @@ function sortedPopoutCards(inventory,now=performance.now()) {
     .sort((a,b) => remaining(a) - remaining(b));
 }
 var dashboardLayoutKey = "tibiaDashboardLayoutV1";
+var dashboardSidebarKey = "tibiaDashboardSidebarCollapsedV1";
+function readSidebarCollapsed() {
+  try {return localStorage.getItem(dashboardSidebarKey)!=="0";} catch (_) {return true;}
+}
 var dashboardPanels = {
   session:"This board", timers:"Timers", today:"Today", dailies:"Character dailies",
   bosses:"Boss rotation", alerts:"Recent alerts"
@@ -6219,7 +6259,9 @@ function readDashboardLayout() {
   catch (_) { return normalizeDashboardLayout(); }
 }
 (function() {
-  const workspace = document.querySelector(".workspace");
+  const workspace = document.getElementById("dashboardWorkspace");
+  const sidebarToggle = document.getElementById("dashboardSidebarToggle");
+  let sidebarCollapsed = readSidebarCollapsed();
   const inventory = document.getElementById("inventoryGrid");
   const edit = document.getElementById("editDashboardLayout");
   const bar = document.getElementById("dashboardLayoutBar");
@@ -6282,11 +6324,38 @@ function readDashboardLayout() {
   }
   function applyPanels() {
     const compact = huntApp.classList.contains("hunt-compact");
-    const single = compact || narrow.matches;
+    const collapsed = sidebarCollapsed && !compact && !editing;
+    const single = compact || narrow.matches || collapsed;
     workspace.classList.toggle("dashboard-single",single);
+    workspace.classList.toggle("dashboard-sidebar-collapsed",collapsed);
+    sidebarToggle.hidden=compact;
+    sidebarToggle.disabled=editing;
+    sidebarToggle.setAttribute("aria-expanded",String(!collapsed));
+    const label=collapsed?"Show sidebar":"Hide sidebar";
+    sidebarToggle.setAttribute("aria-label",label);
+    sidebarToggle.title=editing?"Finish arranging to hide or show the sidebar":label;
     const order = compact ? ids : layout.panels;
-    place(columns[0],order.filter(key => single || !layout.side.includes(key)).map(key => wrappers[key]));
-    if (!single) place(columns[1],order.filter(key => layout.side.includes(key)).map(key => wrappers[key]));
+    // Timers stay visible and get the full available width even when saved in the right column.
+    const belongsToSide = key => layout.side.includes(key) && (!collapsed || key!=="timers");
+    place(columns[0],order.filter(key => (single && !collapsed) || !belongsToSide(key)).map(key => wrappers[key]));
+    if (collapsed || !single) place(columns[1],order.filter(belongsToSide).map(key => wrappers[key]));
+  }
+  function changeSidebar(collapsed) {
+    cancel();
+    sidebarCollapsed=collapsed;
+    try { localStorage.setItem(dashboardSidebarKey,collapsed?"1":"0"); } catch (_) {
+      status.textContent="The sidebar changed, but this browser couldn't save the preference.";
+    }
+    applyPanels();
+  }
+  sidebarToggle.addEventListener("click",()=>changeSidebar(!sidebarCollapsed));
+  window.addEventListener("storage",event=>{
+    if (event.key===dashboardSidebarKey || event.key===null) {
+      cancel();sidebarCollapsed=readSidebarCollapsed();applyPanels();
+    }
+  });
+  window.revealDashboardPanel = key => {
+    if (sidebarCollapsed && layout.side.includes(key) && key!=="timers") changeSidebar(false);
   }
   function applyCards() {
     const cards = Array.from(inventory.children);
@@ -6317,6 +6386,7 @@ function readDashboardLayout() {
     editing = value;
     workspace.classList.toggle("dashboard-editing",value);
     bar.hidden = !value;
+    applyPanels();
     if (focus) (value ? done : edit).focus();
   }
   function mark(element, mode) {
@@ -6821,6 +6891,7 @@ function readTimerGroups() {
       if (row.hidden) document.getElementById("allTimers").click();
     } else {
       if (huntCompact) huntCompactButton.click();
+      window.revealDashboardPanel?.("bosses");
       row=window.quickFindRevealBoss?.(entry.key);
       if (!row) {render();return;}
     }
