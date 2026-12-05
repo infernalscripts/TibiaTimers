@@ -480,6 +480,15 @@ body.timer-window { margin:0; min-height:100vh; box-sizing:border-box; }
 .timer-window-row[data-state="paused"] .timer-window-time { color:var(--gold); }
 
 .timer-pip-media { position:fixed; left:-9999px; top:0; width:2px; height:2px; pointer-events:none; }
+
+.timer-window-row {
+  --float-progress-fill:#28583c;
+  background-image:linear-gradient(to right,var(--float-progress-fill) 0%,var(--float-progress-fill) var(--float-progress,0%),transparent var(--float-progress,0%));
+}
+.timer-window-row[data-state="paused"] { --float-progress-fill:#594722; }
+:root[data-theme="light"] .timer-window-row { --float-progress-fill:#cfe7d2; }
+:root[data-theme="light"] .timer-window-row[data-state="paused"] { --float-progress-fill:#f0dfb0; }
+
 </style>
 <script>
 try {
@@ -544,7 +553,7 @@ try {
 <dialog class="timer-dialog loadout-dialog" id="huntLoadoutsDialog" aria-labelledby="huntLoadoutsTitle">
   <form method="dialog">
     <h2 id="huntLoadoutsTitle">Hunt loadouts</h2>
-    <p>Save this board’s pins with your early warnings and timer sounds. Applying changes pins on this board only and updates shared alert settings. It doesn’t start, stop, or restart timers.</p>
+    <p>Pin changes are saved automatically for the active loadout on this board. Applying a loadout updates shared alert settings without starting or restarting timers.</p>
     <div class="loadout-section">
       <label for="huntLoadoutName">New loadout name
         <input id="huntLoadoutName" type="text" maxlength="40" placeholder="e.g. Solo hunt" autocomplete="off">
@@ -842,6 +851,7 @@ function selectTimerBoard(id) {
   boardPicker.value = id;
   try { localStorage.setItem(boardChoiceKey,id); } catch (error) {}
   if (typeof refreshBossRotation === "function") refreshBossRotation();
+  if (huntLoadouts && sharedLoadoutExportButton) renderLoadoutControls();
   renderTimers();
 }
 function synchronizeBoardSessions(now, recovering) {
@@ -866,6 +876,7 @@ function deleteTimerBoard(id) {
   try {
     localStorage.removeItem(boardSessionKey(id));
     localStorage.removeItem(huntPinStorageKey(id));
+    localStorage.removeItem(boardLoadoutPinKey(id));
   } catch (error) {}
   delete timerBoards[id];
   if (typeof deleteBossRotation === "function") deleteBossRotation(id);
@@ -1524,6 +1535,15 @@ function timerPhaseSeconds(timer, seconds) {
   var recast = isFamiliarCycle(timer) ? familiarRecastSeconds(timer) : 0;
   return seconds > recast ? seconds - recast : seconds;
 }
+function popoutTimerProgress(timer) {
+  if (!timer || timer.finished || !(timer.max > 0) || !Number.isFinite(timer.time)) return 0;
+  var stageMax = timer.max;
+  if (isFamiliarCycle(timer)) {
+    var recast = familiarRecastSeconds(timer);
+    stageMax = timer.time > recast || !recast ? timer.max - recast : recast;
+  }
+  return Math.max(0,Math.min(1,timerPhaseSeconds(timer,timer.time)/stageMax));
+}
 function nextTimerAlertAt(timer, now) {
   var recast = isFamiliarCycle(timer) ? familiarRecastSeconds(timer) : 0;
   var stageAt = timer.endsAt - recast * 1000;
@@ -2041,7 +2061,10 @@ function installTimerPin(card, item) {
     var wasPinned = huntPinned.has(item.key);
     if (wasPinned) huntPinned.delete(item.key);
     else huntPinned.add(item.key);
-    try { localStorage.setItem(huntPinStorageKey(currentTimerBoard), JSON.stringify(Array.from(huntPinned))); } catch (error) {}
+    try { saveBoardPinsForLoadout(currentTimerBoard,Array.from(huntPinned)); } catch (error) {
+      huntPinned = readHuntPins(currentTimerBoard);
+      loadoutNotice(error.message || "Could not save your pins.");
+    }
     renderTimers();
     if (wasPinned && huntCompact) huntCompactButton.focus();
   });
@@ -3305,7 +3328,8 @@ function readHuntBackupSettings() {
       })),
       compact:localStorage.getItem(huntBackupKeys.compact) === "1",
       warnings:JSON.parse(localStorage.getItem(huntBackupKeys.warnings)) || {},
-        loadouts:readHuntLoadouts()
+      loadouts:readHuntLoadouts(),
+      boardLoadoutPins:Object.fromEntries(boardIds().map(function(id) { return [id,readBoardLoadoutPinState(id)]; }))
     };
   } catch (error) {
     return undefined;
@@ -3337,10 +3361,18 @@ function validatedHuntBackup(input, knownTimers, characterIds) {
       boardPins[id] = knownPins(input.boardPins[id]);
     });
   }
+  var loadouts = Array.isArray(input.loadouts) ? normalizeHuntLoadouts(input.loadouts,knownTimers) : undefined;
+  var boardLoadoutPins = Object.create(null);
+  if (backupObject(input.boardLoadoutPins)) {
+    Object.keys(input.boardLoadoutPins).forEach(function(id) {
+      if (id !== "shared" && !characterIds.has(id)) return;
+      var state = cleanBoardLoadoutPinState(input.boardLoadoutPins[id],loadouts || [],knownTimers);
+      if (state.active || Object.keys(state.pins).length) boardLoadoutPins[id] = state;
+    });
+  }
   return {
-    pins:knownPins(input.pins), boardPins:boardPins,
-    compact:input.compact, warnings:warnings,
-    loadouts:Array.isArray(input.loadouts) ? normalizeHuntLoadouts(input.loadouts,knownTimers) : undefined
+    pins:knownPins(input.pins), boardPins:boardPins, boardLoadoutPins:boardLoadoutPins,
+    compact:input.compact, warnings:warnings, loadouts:loadouts
   };
 }
 function validatedBackup(backup) {
@@ -3510,6 +3542,12 @@ function writeBackupSettings(settings) {
     });
     Object.keys(byStorageKey).forEach(function(key) { changes.push([key,JSON.stringify(byStorageKey[key])]); });
     changes.push([huntSplitPinsKey,"1"]);
+    var loadoutPins = settings.hunt.boardLoadoutPins;
+    var loadoutBoards = new Set(Object.keys(loadoutPins));
+    Object.keys(localStorage).forEach(function(key) {
+      if (key.indexOf(boardLoadoutPinsPrefix) === 0) loadoutBoards.add(key.slice(boardLoadoutPinsPrefix.length));
+    });
+    loadoutBoards.forEach(function(id) { changes.push([boardLoadoutPinKey(id),JSON.stringify(loadoutPins[id] || {})]); });
   }
   if (settings.hunt && settings.hunt.loadouts) changes.push([huntLoadoutsKey,JSON.stringify(settings.hunt.loadouts)]);
   writeStorageChanges(changes,"Could not save this backup. Your previous settings were kept.","Restore was interrupted. Reload to check what was saved.");
@@ -3562,7 +3600,33 @@ var huntLoadoutManage = document.getElementById("huntLoadoutManage");
 var huntLoadoutName = document.getElementById("huntLoadoutName");
 var huntLoadoutStatus = document.getElementById("huntLoadoutStatus");
 var huntLoadoutAnnouncement = document.getElementById("huntLoadoutAnnouncement");
-var lastAppliedLoadout = "";
+var boardLoadoutPinsPrefix = "tibiaLoadoutPinsV1:";
+function boardLoadoutPinKey(boardId) { return boardLoadoutPinsPrefix + boardId; }
+function cleanBoardLoadoutPinState(value,loadouts,known) {
+  var ids = new Set(loadouts.map(function(item) { return item.id; }));
+  var result = {active:"", pins:Object.create(null)};
+  if (!backupObject(value)) return result;
+  if (ids.has(value.active)) result.active = value.active;
+  if (backupObject(value.pins)) ids.forEach(function(id) {
+    var pins = value.pins[id];
+    if (Array.isArray(pins)) result.pins[id] = Array.from(new Set(pins.filter(function(key) { return known.has(key); })));
+  });
+  return result;
+}
+function readBoardLoadoutPinState(boardId) {
+  var value;
+  try { value = JSON.parse(localStorage.getItem(boardLoadoutPinKey(boardId))); } catch (error) {}
+  return cleanBoardLoadoutPinState(value,huntLoadouts,huntKnownTimers());
+}
+function saveBoardPinsForLoadout(boardId,pins) {
+  var state = readBoardLoadoutPinState(boardId);
+  var changes = [[huntPinStorageKey(boardId),JSON.stringify(pins)]];
+  if (state.active) {
+    state.pins[state.active] = pins;
+    changes.push([boardLoadoutPinKey(boardId),JSON.stringify(state)]);
+  }
+  writeStorageChanges(changes,"Could not save your pins. Your previous pins were kept.","Pin save was interrupted. Reload to check your pins.");
+}
 var huntLoadouts = [];
 
 function huntKnownTimers() {
@@ -3612,8 +3676,9 @@ function loadoutNotice(message) {
   if (!huntLoadoutsDialog.open) huntLoadoutAnnouncement.textContent = message;
 }
 function renderLoadoutControls(selected) {
-  var active = huntLoadouts.find(function(item) { return item.id === lastAppliedLoadout; });
-  var placeholder = new Option(active ? "Last: " + active.name : "Apply loadout…","");
+  var activeId = readBoardLoadoutPinState(currentTimerBoard).active;
+  var active = huntLoadouts.find(function(item) { return item.id === activeId; });
+  var placeholder = new Option(active ? "Pins: " + active.name : "Apply loadout…","");
   huntLoadoutQuick.replaceChildren(placeholder);
   var previous = selected || huntLoadoutEdit.value;
   huntLoadoutEdit.replaceChildren();
@@ -3625,9 +3690,9 @@ function renderLoadoutControls(selected) {
   huntLoadoutManage.hidden = huntLoadoutQuick.hidden = huntLoadouts.length === 0;
   sharedLoadoutExportButton.disabled = huntLoadouts.length === 0;
 }
-function saveLoadoutList(next, selected) {
+function saveLoadoutList(next, selected, extraChanges) {
   try {
-    localStorage.setItem(huntLoadoutsKey,JSON.stringify(next));
+    writeStorageChanges([[huntLoadoutsKey,JSON.stringify(next)]].concat(extraChanges || []),"Could not save your loadouts.","Loadout save was interrupted. Reload to check your loadouts.");
     huntLoadouts = next;
     renderLoadoutControls(selected);
     return true;
@@ -3693,9 +3758,13 @@ function applyHuntLoadout(item) {
   var nextTimers = portableLoadoutTimers(item);
   var addsPresets = nextTimers.length !== customTimers.length;
   var setup = normalizeLoadoutSetup(item.setup,new Set(DEFAULT_ITEMS.concat(nextTimers).map(function(timer) { return timer.key; })));
+  var loadoutPins = readBoardLoadoutPinState(currentTimerBoard);
+  if (Object.hasOwn(loadoutPins.pins,item.id)) setup.pins = loadoutPins.pins[item.id];
+  loadoutPins.active = item.id;
   try {
     writeStorageChanges([
       [huntPinStorageKey(currentTimerBoard),JSON.stringify(setup.pins)],
+      [boardLoadoutPinKey(currentTimerBoard),JSON.stringify(loadoutPins)],
       [earlyWarningSettingsKey,JSON.stringify(setup.warnings)],
       [SOUND_SETTINGS_STORAGE_KEY,JSON.stringify(setup.sounds)]
     ].concat(addsPresets ? [[CUSTOM_TIMERS_STORAGE_KEY,JSON.stringify(nextTimers)]] : []),"Could not apply the loadout. Your previous setup was kept.","Switch interrupted. Reload to check your setup.");
@@ -3717,7 +3786,6 @@ function applyHuntLoadout(item) {
   Object.keys(changed).forEach(function(id) { persistTimerKeys(changed[id], null, id); });
   showHuntWarnings();
   renderTimers();
-  lastAppliedLoadout = item.id;
   renderLoadoutControls(item.id);
   loadoutNotice("Applied " + item.name + ". Running timers kept their finish times.");
 }
@@ -3729,7 +3797,9 @@ function createHuntLoadout() {
     return loadoutNotice("That name is already saved. Select it to update it.");
   }
   var id = dailyId();
-  if (saveLoadoutList(huntLoadouts.concat([{id:id,name:name,setup:captureHuntSetup()}]),id)) {
+  var loadoutPins = readBoardLoadoutPinState(currentTimerBoard);
+  loadoutPins.active = id;
+  if (saveLoadoutList(huntLoadouts.concat([{id:id,name:name,setup:captureHuntSetup()}]),id,[[boardLoadoutPinKey(currentTimerBoard),JSON.stringify(loadoutPins)]])) {
     huntLoadoutName.value = "";
     loadoutNotice("Saved " + name + ".");
   }
@@ -3753,7 +3823,9 @@ document.getElementById("huntLoadoutUpdate").addEventListener("click",function()
   var next = huntLoadouts.map(function(item) {
     return item.id === selected.id ? {id:item.id,name:item.name,setup:captureHuntSetup()} : item;
   });
-  if (saveLoadoutList(next,selected.id)) loadoutNotice("Updated " + selected.name + ".");
+  var loadoutPins = readBoardLoadoutPinState(currentTimerBoard);
+  delete loadoutPins.pins[selected.id];
+  if (saveLoadoutList(next,selected.id,[[boardLoadoutPinKey(currentTimerBoard),JSON.stringify(loadoutPins)]])) loadoutNotice("Updated " + selected.name + ".");
 });
 document.getElementById("huntLoadoutDelete").addEventListener("click",function() {
   var selected = selectedHuntLoadout();
@@ -3767,6 +3839,7 @@ window.addEventListener("storage",function(event) {
     huntLoadouts = readHuntLoadouts();
     renderLoadoutControls();
   }
+  if (event.key === boardLoadoutPinKey(currentTimerBoard)) renderLoadoutControls();
   if (event.key === SOUND_SETTINGS_STORAGE_KEY || event.key === null) {
     try {
       var stored = JSON.parse(localStorage.getItem(SOUND_SETTINGS_STORAGE_KEY));
@@ -4359,6 +4432,8 @@ renderLoadoutControls();
         piece.control.title=label; piece.control.setAttribute("aria-label",label);
       }
       piece.control.dataset.state=!running?"ready":paused?"paused":"running";
+      const fill=(popoutTimerProgress(timer)*100).toFixed(2)+"%";
+      if(piece.control.style.getPropertyValue("--float-progress")!==fill) piece.control.style.setProperty("--float-progress",fill);
       const src=card.querySelector(".slot img")?.getAttribute("src");
       if(src && piece.img.getAttribute("src")!==src) piece.img.src=src;
       if(!src && piece.img.hasAttribute("src")) {piece.img.removeAttribute("src");piece.img.hidden=true;}
@@ -4436,7 +4511,8 @@ renderLoadoutControls();
       return {
         name:card.querySelector(".timer-name").textContent,
         label:active?formatTime(timerPhaseSeconds(timer,timer.time)):timer?.finished?"Ready":card.querySelector(".timer-under").textContent,
-        state:paused?"paused":active?"active":"idle"
+        state:paused?"paused":active?"active":"idle",
+        progress:popoutTimerProgress(timer)
       };
     });
     const extra=pins.length-rows.length;
@@ -4453,6 +4529,10 @@ renderLoadoutControls();
     rows.forEach((row,index)=>{
       const y=10+index*56;
       ctx.fillStyle=light?"#fffaf0":"#1c2720"; ctx.fillRect(10,y,width-20,50);
+      if(row.progress>0) {
+        ctx.fillStyle=row.state==="paused"?(light?"#f0dfb0":"#594722"):(light?"#cfe7d2":"#28583c");
+        ctx.fillRect(10,y,(width-20)*row.progress,50);
+      }
       ctx.textBaseline="middle";
       ctx.font="700 28px system-ui, sans-serif";
       const number=(row.state==="paused"?"❚❚ ":"")+row.label;
