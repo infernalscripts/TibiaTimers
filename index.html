@@ -284,7 +284,7 @@ h2 { margin:0; font:600 23px/1.1 Georgia,serif; }
 .dashboard-settings .spoken-alert-setting input { width:auto; margin:0; }
 .dashboard-settings .spoken-voice-setting { grid-column:1 / -1; display:grid; gap:4px; min-width:0; }
 .dashboard-settings .spoken-voice-setting[hidden] { display:none; }
-.dashboard-settings .spoken-voice-setting select { width:100%; min-width:0; min-height:32px; text-overflow:ellipsis; }
+.dashboard-settings .spoken-voice-setting select,.dashboard-settings .spoken-voice-setting input[type=search] { width:100%; min-width:0; min-height:32px; text-overflow:ellipsis; }
 .dashboard-settings .spoken-voice-note,.dashboard-settings .spoken-alert-status { grid-column:1 / -1; margin:0; color:var(--muted); font-size:12px; }
 .dashboard-settings .test-sound-btn { grid-column:1 / -1; min-height:30px; margin-top:2px; }
 
@@ -780,11 +780,13 @@ try {
           <input id="spokenAlertsToggle" type="checkbox"> Spoken alerts (TTS)
         </label>
         <div class="spoken-voice-setting" id="spokenVoiceSetting" hidden>
+          <label for="spokenVoiceSearch">Find a voice</label>
+          <input id="spokenVoiceSearch" type="search" placeholder="e.g. Amy, Piper, en-US" autocomplete="off" aria-controls="spokenVoiceSelect">
           <label for="spokenVoiceSelect">Voice</label>
           <select id="spokenVoiceSelect" aria-describedby="spokenVoiceNote">
             <option value="">System default</option>
           </select>
-          <p id="spokenVoiceNote" class="spoken-voice-note" hidden></p>
+          <p id="spokenVoiceNote" class="spoken-voice-note" role="status" hidden></p>
         </div>
         <p id="spokenAlertsStatus" class="spoken-alert-status" role="status" hidden></p>
         <button id="testSoundButton" type="button" class="test-sound-btn">Test sound</button>
@@ -793,7 +795,7 @@ try {
     <label class="popout-setting" title="Hide idle and finished pins in the pop-out. Paused timers still show.">
       <input id="popoutRunningOnly" type="checkbox"> Pop-out: Running only
     </label>
-    <p class="tibiatimers-build">Build 2026.12.19.03</p>
+    <p class="tibiatimers-build">Build 2026.12.19.04</p>
       </div>
     </details>
     </div>
@@ -2134,31 +2136,72 @@ function setupVolumeControl() {
   var voiceSetting = document.getElementById("spokenVoiceSetting");
   var voiceSelect = document.getElementById("spokenVoiceSelect");
   var voiceNote = document.getElementById("spokenVoiceNote");
-  function syncVoicePicker() {
-    voiceSetting.hidden = !spokenAlertsEnabled || !speechAvailable;
-    if (voiceSetting.hidden) return;
-    var voices = getSpokenVoices();
-    var seen = new Set();
+  var voiceSearch = document.getElementById("spokenVoiceSearch");
+  var voiceCatalog = [];
+  var shownVoiceLimit = 60;
+  function normalizeVoiceQuery(value) {
+    return value.toLowerCase().replace(/[-_]+/g, " ").trim();
+  }
+  function isPiperVoice(voice) {
+    return /piper|\.onnx/i.test(voice.name + " " + voice.voiceURI);
+  }
+  function renderVoicePicker() {
+    var words = normalizeVoiceQuery(voiceSearch.value).split(/\s+/).filter(Boolean);
+    var matches = voiceCatalog.filter(function(voice) {
+      var text = normalizeVoiceQuery(voice.name + " " + voice.lang + " " + voice.voiceURI);
+      return words.every(function(word) { return text.includes(word); });
+    });
+    var visible = matches.slice(0, shownVoiceLimit);
+    var selected = voiceCatalog.find(function(voice) { return voice.voiceURI === spokenVoiceURI; });
+    var current = document.createElement("optgroup");
+    current.label = "Current voice";
+    var piper = document.createElement("optgroup");
+    piper.label = "Piper voices";
     var english = document.createElement("optgroup");
     english.label = "English";
     var other = document.createElement("optgroup");
     other.label = "Other languages";
+    function optionFor(voice) {
+      return new Option(voice.name + (voice.lang ? " (" + voice.lang + ")" : ""), voice.voiceURI);
+    }
     voiceSelect.replaceChildren(new Option("System default", ""));
-    voices.slice().sort(function(a, b) { return a.name.localeCompare(b.name) || a.lang.localeCompare(b.lang); })
-      .forEach(function(voice) {
-        if (!voice.voiceURI || seen.has(voice.voiceURI)) return;
-        seen.add(voice.voiceURI);
-        var group = /^en(?:[-_]|$)/i.test(voice.lang) ? english : other;
-        group.appendChild(new Option(voice.name + (voice.lang ? " (" + voice.lang + ")" : ""), voice.voiceURI));
-      });
-    if (english.children.length) voiceSelect.appendChild(english);
-    if (other.children.length) voiceSelect.appendChild(other);
-    voiceSelect.value = seen.has(spokenVoiceURI) ? spokenVoiceURI : "";
-    voiceSelect.disabled = seen.size === 0;
-    voiceNote.textContent = !seen.size ? "No voices found yet. Try Test voice." :
-      spokenVoiceURI && !seen.has(spokenVoiceURI) ? "Saved voice not available here. Using system default." : "";
+    if (selected && !visible.includes(selected)) current.appendChild(optionFor(selected));
+    visible.forEach(function(voice) {
+      var group = isPiperVoice(voice) ? piper : /^en(?:[-_]|$)/i.test(voice.lang) ? english : other;
+      group.appendChild(optionFor(voice));
+    });
+    [current, piper, english, other].forEach(function(group) {
+      if (group.children.length) voiceSelect.appendChild(group);
+    });
+    voiceSelect.value = selected ? spokenVoiceURI : "";
+    voiceSelect.disabled = voiceCatalog.length === 0;
+    voiceSearch.disabled = voiceCatalog.length === 0;
+    var lines = [];
+    if (!voiceCatalog.length) lines.push("No voices found yet. Try Test voice.");
+    else {
+      if (!matches.length) lines.push("No matching voices in this browser.");
+      else if (matches.length > shownVoiceLimit) lines.push("Showing " + shownVoiceLimit + " of " + matches.length + " voices. Type to narrow the list.");
+      else if (words.length) lines.push(matches.length + (matches.length === 1 ? " matching voice." : " matching voices."));
+      if (spokenVoiceURI && !selected) lines.push("Saved voice not available here. Using system default.");
+    }
+    voiceNote.textContent = lines.join(" ");
     voiceNote.hidden = !voiceNote.textContent;
   }
+  function syncVoicePicker() {
+    voiceSetting.hidden = !spokenAlertsEnabled || !speechAvailable;
+    if (voiceSetting.hidden) return;
+    var seen = new Set();
+    function rank(voice) {
+      return isPiperVoice(voice) ? 0 : /^en(?:[-_]|$)/i.test(voice.lang) ? 1 : 2;
+    }
+    voiceCatalog = getSpokenVoices().filter(function(voice) {
+      if (!voice.voiceURI || seen.has(voice.voiceURI)) return false;
+      seen.add(voice.voiceURI);
+      return true;
+    }).sort(function(a, b) { return rank(a) - rank(b) || a.name.localeCompare(b.name) || a.lang.localeCompare(b.lang); });
+    renderVoicePicker();
+  }
+  voiceSearch.addEventListener("input", renderVoicePicker);
   voiceSelect.addEventListener("change", function() {
     spokenVoiceURI = voiceSelect.value;
     showSpokenAlertStatus("");
