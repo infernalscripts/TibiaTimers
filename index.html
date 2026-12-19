@@ -282,7 +282,10 @@ h2 { margin:0; font:600 23px/1.1 Georgia,serif; }
 .dashboard-settings #volumeValue { grid-column:2; grid-row:2; }
 .dashboard-settings .spoken-alert-setting { grid-column:1 / -1; display:flex; align-items:center; gap:7px; min-height:30px; cursor:pointer; }
 .dashboard-settings .spoken-alert-setting input { width:auto; margin:0; }
-.dashboard-settings .spoken-alert-status { grid-column:1 / -1; margin:0; color:var(--muted); font-size:12px; }
+.dashboard-settings .spoken-voice-setting { grid-column:1 / -1; display:grid; gap:4px; min-width:0; }
+.dashboard-settings .spoken-voice-setting[hidden] { display:none; }
+.dashboard-settings .spoken-voice-setting select { width:100%; min-width:0; min-height:32px; text-overflow:ellipsis; }
+.dashboard-settings .spoken-voice-note,.dashboard-settings .spoken-alert-status { grid-column:1 / -1; margin:0; color:var(--muted); font-size:12px; }
 .dashboard-settings .test-sound-btn { grid-column:1 / -1; min-height:30px; margin-top:2px; }
 
 .app:not(.hunt-compact) .workspace { grid-template-columns:minmax(0,1fr) minmax(210px,250px); gap:16px; margin-top:15px; }
@@ -776,6 +779,13 @@ try {
         <label class="spoken-alert-setting">
           <input id="spokenAlertsToggle" type="checkbox"> Spoken alerts (TTS)
         </label>
+        <div class="spoken-voice-setting" id="spokenVoiceSetting" hidden>
+          <label for="spokenVoiceSelect">Voice</label>
+          <select id="spokenVoiceSelect" aria-describedby="spokenVoiceNote">
+            <option value="">System default</option>
+          </select>
+          <p id="spokenVoiceNote" class="spoken-voice-note" hidden></p>
+        </div>
         <p id="spokenAlertsStatus" class="spoken-alert-status" role="status" hidden></p>
         <button id="testSoundButton" type="button" class="test-sound-btn">Test sound</button>
       </div>
@@ -783,7 +793,7 @@ try {
     <label class="popout-setting" title="Hide idle and finished pins in the pop-out. Paused timers still show.">
       <input id="popoutRunningOnly" type="checkbox"> Pop-out: Running only
     </label>
-    <p class="tibiatimers-build">Build 2026.12.19.01</p>
+    <p class="tibiatimers-build">Build 2026.12.19.03</p>
       </div>
     </details>
     </div>
@@ -1407,6 +1417,22 @@ function readSpokenAlertsSetting() {
   catch (_) { return false; }
 }
 var spokenAlertsEnabled = readSpokenAlertsSetting();
+// Voice IDs are browser/device-specific; keep this preference local.
+var SPOKEN_VOICE_STORAGE_KEY = "tibiaSpokenVoiceV1";
+function readSpokenVoiceSetting() {
+  try { return localStorage.getItem(SPOKEN_VOICE_STORAGE_KEY) || ""; }
+  catch (_) { return ""; }
+}
+var spokenVoiceURI = readSpokenVoiceSetting();
+function getSpokenVoices() {
+  if (!speechAvailable) return [];
+  try { return speechEngine.getVoices(); } catch (_) { return []; }
+}
+var spokenAlertQueue = [];
+var activeSpokenAlert = null;
+var SPEECH_START_TIMEOUT_MS = 2000;
+var SPEECH_END_TIMEOUT_MS = 90000;
+
 var speechEngine = window.speechSynthesis;
 var speechAvailable = Boolean(speechEngine && typeof speechEngine.speak === "function" &&
   typeof window.SpeechSynthesisUtterance === "function");
@@ -2105,16 +2131,60 @@ function setupVolumeControl() {
   var testSoundButton = document.getElementById("testSoundButton");
 
   var speechToggle = document.getElementById("spokenAlertsToggle");
+  var voiceSetting = document.getElementById("spokenVoiceSetting");
+  var voiceSelect = document.getElementById("spokenVoiceSelect");
+  var voiceNote = document.getElementById("spokenVoiceNote");
+  function syncVoicePicker() {
+    voiceSetting.hidden = !spokenAlertsEnabled || !speechAvailable;
+    if (voiceSetting.hidden) return;
+    var voices = getSpokenVoices();
+    var seen = new Set();
+    var english = document.createElement("optgroup");
+    english.label = "English";
+    var other = document.createElement("optgroup");
+    other.label = "Other languages";
+    voiceSelect.replaceChildren(new Option("System default", ""));
+    voices.slice().sort(function(a, b) { return a.name.localeCompare(b.name) || a.lang.localeCompare(b.lang); })
+      .forEach(function(voice) {
+        if (!voice.voiceURI || seen.has(voice.voiceURI)) return;
+        seen.add(voice.voiceURI);
+        var group = /^en(?:[-_]|$)/i.test(voice.lang) ? english : other;
+        group.appendChild(new Option(voice.name + (voice.lang ? " (" + voice.lang + ")" : ""), voice.voiceURI));
+      });
+    if (english.children.length) voiceSelect.appendChild(english);
+    if (other.children.length) voiceSelect.appendChild(other);
+    voiceSelect.value = seen.has(spokenVoiceURI) ? spokenVoiceURI : "";
+    voiceSelect.disabled = seen.size === 0;
+    voiceNote.textContent = !seen.size ? "No voices found yet. Try Test voice." :
+      spokenVoiceURI && !seen.has(spokenVoiceURI) ? "Saved voice not available here. Using system default." : "";
+    voiceNote.hidden = !voiceNote.textContent;
+  }
+  voiceSelect.addEventListener("change", function() {
+    spokenVoiceURI = voiceSelect.value;
+    showSpokenAlertStatus("");
+    try {
+      if (spokenVoiceURI) localStorage.setItem(SPOKEN_VOICE_STORAGE_KEY, spokenVoiceURI);
+      else localStorage.removeItem(SPOKEN_VOICE_STORAGE_KEY);
+    } catch (_) { showSpokenAlertStatus("Voice selected for this tab, but it could not be saved."); }
+    syncVoicePicker();
+  });
+  if (speechAvailable && typeof speechEngine.addEventListener === "function") {
+    speechEngine.addEventListener("voiceschanged", syncVoicePicker);
+  }
+  speechToggle.closest("details").addEventListener("toggle", function(event) {
+    if (event.currentTarget.open) syncVoicePicker();
+  });
   function syncSpokenAlertsControl() {
     speechToggle.checked = spokenAlertsEnabled;
     testSoundButton.textContent = spokenAlertsEnabled && speechAvailable ? "Test voice" : "Test sound";
     showSpokenAlertStatus(speechAvailable ? "" : "Speech is unavailable in this browser.");
+    syncVoicePicker();
   }
   speechToggle.disabled = !speechAvailable;
   syncSpokenAlertsControl();
   speechToggle.addEventListener("change", function() {
     spokenAlertsEnabled = speechToggle.checked;
-    if (!spokenAlertsEnabled && speechAvailable) speechEngine.cancel();
+    if (!spokenAlertsEnabled && speechAvailable) stopSpokenAlerts();
     try { localStorage.setItem(SPOKEN_ALERTS_STORAGE_KEY, spokenAlertsEnabled ? "1" : "0"); }
     catch (_) {
       syncSpokenAlertsControl();
@@ -2124,9 +2194,13 @@ function setupVolumeControl() {
     syncSpokenAlertsControl();
   });
   window.addEventListener("storage", function(event) {
+    if (event.key === SPOKEN_VOICE_STORAGE_KEY || event.key === null) {
+      spokenVoiceURI = readSpokenVoiceSetting();
+      syncVoicePicker();
+    }
     if (event.key !== SPOKEN_ALERTS_STORAGE_KEY && event.key !== null) return;
     spokenAlertsEnabled = readSpokenAlertsSetting();
-    if (!spokenAlertsEnabled && speechAvailable) speechEngine.cancel();
+    if (!spokenAlertsEnabled && speechAvailable) stopSpokenAlerts();
     syncSpokenAlertsControl();
   });
 
@@ -2148,6 +2222,7 @@ function setupVolumeControl() {
     event.stopPropagation();
     if (spokenAlertsEnabled && speechAvailable) {
       showSpokenAlertStatus("");
+      syncVoicePicker();
       playTimerCue(getTestSound(), "Tibia Timers. Familiar ready.", true);
     } else playDoneSound(getTestSound());
   });
@@ -2911,6 +2986,14 @@ function spokenTimerMessage(timer, warning) {
   var amount = seconds % 60 === 0 ? (seconds === 60 ? "one minute" : seconds / 60 + " minutes") : seconds + " seconds";
   return name + " ends in " + amount + ".";
 }
+function stopSpokenAlerts() {
+  spokenAlertQueue.length = 0;
+  if (!activeSpokenAlert) return;
+  clearTimeout(activeSpokenAlert.deadline);
+  activeSpokenAlert = null;
+  try { speechEngine.cancel(); } catch (_) {}
+}
+
 function playTimerCue(soundFile, message, preview) {
   if (soundFile === SILENT_TIMER_SOUND || alertVolume <= 0) {
     if (preview && alertVolume <= 0) showSpokenAlertStatus("Turn the volume up to test the voice.");
@@ -2920,23 +3003,51 @@ function playTimerCue(soundFile, message, preview) {
     playDoneSound(soundFile);
     return;
   }
-  var delivered = false;
-  function fallback() {
-    if (delivered || !spokenAlertsEnabled || alertVolume <= 0) return;
-    delivered = true;
-    if (preview) showSpokenAlertStatus("Voice unavailable. Played the regular alert instead.");
-    playDoneSound(soundFile);
+  spokenAlertQueue.push({soundFile: soundFile, message: message, preview: preview});
+  playNextSpokenAlert();
+}
+
+function playNextSpokenAlert() {
+  if (activeSpokenAlert || !spokenAlertsEnabled || alertVolume <= 0) {
+    if (alertVolume <= 0) spokenAlertQueue.length = 0;
+    return;
+  }
+  var cue = spokenAlertQueue.shift();
+  if (!cue) return;
+  activeSpokenAlert = cue;
+  function finish(useSound, cancelUtterance) {
+    if (activeSpokenAlert !== cue) return;
+    clearTimeout(cue.deadline);
+    activeSpokenAlert = null;
+    if (cancelUtterance) {
+      try { speechEngine.cancel(); } catch (_) {}
+    }
+    if (useSound && spokenAlertsEnabled && alertVolume > 0) {
+      if (cue.preview) showSpokenAlertStatus("Voice unavailable. Using the regular alert instead.");
+      playDoneSound(cue.soundFile);
+    }
+    playNextSpokenAlert();
   }
   try {
-    var utterance = new window.SpeechSynthesisUtterance(String(message).slice(0, 620));
-    utterance.lang = "en";
+    var utterance = new window.SpeechSynthesisUtterance(String(cue.message).slice(0, 620));
+    var voice = spokenVoiceURI && getSpokenVoices().find(function(candidate) {
+      return candidate.voiceURI === spokenVoiceURI;
+    });
+    utterance.lang = voice && voice.lang ? voice.lang : "en";
+    if (voice) utterance.voice = voice;
     utterance.volume = Math.min(1, Math.max(0, alertVolume));
-    utterance.onend = function() { delivered = true; };
-    utterance.onerror = function(event) {
-      if (event.error !== "canceled" && event.error !== "interrupted") fallback();
+    utterance.onstart = function() {
+      if (activeSpokenAlert !== cue) return;
+      clearTimeout(cue.deadline);
+      cue.deadline = setTimeout(function() { finish(false, true); }, SPEECH_END_TIMEOUT_MS);
     };
+    utterance.onend = function() { finish(false, false); };
+    utterance.onerror = function() { finish(true, false); };
+    // Some speech engines queue indefinitely without emitting either start or error.
+    // Time only the active alert, not the ones waiting their turn.
+    cue.deadline = setTimeout(function() { finish(true, true); }, SPEECH_START_TIMEOUT_MS);
     speechEngine.speak(utterance);
-  } catch (_) { fallback(); }
+  } catch (_) { finish(true, true); }
 }
 function playDoneSound(soundFile) {
   if (soundFile === SILENT_TIMER_SOUND) return;
