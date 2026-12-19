@@ -278,8 +278,11 @@ h2 { margin:0; font:600 23px/1.1 Georgia,serif; }
 .dashboard-settings-actions button { min-height:32px; text-align:left; padding:4px 8px; }
 .dashboard-settings .volume-toggle { display:none; }
 .dashboard-settings .volume-panel { display:grid; grid-template-columns:1fr auto; gap:5px; position:static; width:auto; padding:9px 0 0; margin-top:9px; border:0; border-top:1px solid var(--line); border-radius:0; box-shadow:none; }
-.dashboard-settings .volume-panel input { grid-column:1; grid-row:2; margin:0; }
+.dashboard-settings .volume-panel input[type="range"] { grid-column:1; grid-row:2; margin:0; }
 .dashboard-settings #volumeValue { grid-column:2; grid-row:2; }
+.dashboard-settings .spoken-alert-setting { grid-column:1 / -1; display:flex; align-items:center; gap:7px; min-height:30px; cursor:pointer; }
+.dashboard-settings .spoken-alert-setting input { width:auto; margin:0; }
+.dashboard-settings .spoken-alert-status { grid-column:1 / -1; margin:0; color:var(--muted); font-size:12px; }
 .dashboard-settings .test-sound-btn { grid-column:1 / -1; min-height:30px; margin-top:2px; }
 
 .app:not(.hunt-compact) .workspace { grid-template-columns:minmax(0,1fr) minmax(210px,250px); gap:16px; margin-top:15px; }
@@ -770,13 +773,17 @@ try {
         <label for="volumeSlider">Volume</label>
         <input id="volumeSlider" type="range" min="0" max="100" value="100">
         <span id="volumeValue">100%</span>
+        <label class="spoken-alert-setting">
+          <input id="spokenAlertsToggle" type="checkbox"> Spoken alerts (TTS)
+        </label>
+        <p id="spokenAlertsStatus" class="spoken-alert-status" role="status" hidden></p>
         <button id="testSoundButton" type="button" class="test-sound-btn">Test sound</button>
       </div>
     </div>
     <label class="popout-setting" title="Hide idle and finished pins in the pop-out. Paused timers still show.">
       <input id="popoutRunningOnly" type="checkbox"> Pop-out: Running only
     </label>
-    <p class="tibiatimers-build">Build 2026.12.06.15</p>
+    <p class="tibiatimers-build">Build 2026.12.19.01</p>
       </div>
     </details>
     </div>
@@ -1393,6 +1400,19 @@ function getTimerAlertSound(timer) {
   // Read the current setting even if the run was just restored by Undo.
   return setting && (isSilentTimerSetting(setting) || setting.mode === "preset" || setting.mode === "custom")
     ? setting.value : timer.sound;
+}
+var SPOKEN_ALERTS_STORAGE_KEY = "tibiaSpokenAlertsV1";
+function readSpokenAlertsSetting() {
+  try { return localStorage.getItem(SPOKEN_ALERTS_STORAGE_KEY) === "1"; }
+  catch (_) { return false; }
+}
+var spokenAlertsEnabled = readSpokenAlertsSetting();
+var speechEngine = window.speechSynthesis;
+var speechAvailable = Boolean(speechEngine && typeof speechEngine.speak === "function" &&
+  typeof window.SpeechSynthesisUtterance === "function");
+if (speechAvailable) {
+  // Some browsers start discovering voices only after the first request.
+  try { speechEngine.getVoices(); } catch (_) {}
 }
 var VOLUME_STORAGE_KEY = "tibiaTimerVolume";
 var CUSTOM_TIMERS_STORAGE_KEY = "tibiaCustomTimers";
@@ -2084,6 +2104,32 @@ function setupVolumeControl() {
   var volumeValue = document.getElementById("volumeValue");
   var testSoundButton = document.getElementById("testSoundButton");
 
+  var speechToggle = document.getElementById("spokenAlertsToggle");
+  function syncSpokenAlertsControl() {
+    speechToggle.checked = spokenAlertsEnabled;
+    testSoundButton.textContent = spokenAlertsEnabled && speechAvailable ? "Test voice" : "Test sound";
+    showSpokenAlertStatus(speechAvailable ? "" : "Speech is unavailable in this browser.");
+  }
+  speechToggle.disabled = !speechAvailable;
+  syncSpokenAlertsControl();
+  speechToggle.addEventListener("change", function() {
+    spokenAlertsEnabled = speechToggle.checked;
+    if (!spokenAlertsEnabled && speechAvailable) speechEngine.cancel();
+    try { localStorage.setItem(SPOKEN_ALERTS_STORAGE_KEY, spokenAlertsEnabled ? "1" : "0"); }
+    catch (_) {
+      syncSpokenAlertsControl();
+      showSpokenAlertStatus("This browser could not save the setting.");
+      return;
+    }
+    syncSpokenAlertsControl();
+  });
+  window.addEventListener("storage", function(event) {
+    if (event.key !== SPOKEN_ALERTS_STORAGE_KEY && event.key !== null) return;
+    spokenAlertsEnabled = readSpokenAlertsSetting();
+    if (!spokenAlertsEnabled && speechAvailable) speechEngine.cancel();
+    syncSpokenAlertsControl();
+  });
+
   volumeSlider.value = Math.round(alertVolume * 100);
   volumeValue.textContent = volumeSlider.value + "%";
 
@@ -2100,7 +2146,10 @@ function setupVolumeControl() {
 
   testSoundButton.addEventListener("click", function(event) {
     event.stopPropagation();
-    playDoneSound(getTestSound());
+    if (spokenAlertsEnabled && speechAvailable) {
+      showSpokenAlertStatus("");
+      playTimerCue(getTestSound(), "Tibia Timers. Familiar ready.", true);
+    } else playDoneSound(getTestSound());
   });
 
   document.addEventListener("click", function(event) {
@@ -2231,7 +2280,9 @@ function requestEarlyWarning(timer, now) {
     persistTimerKeys([key], session, boardId);
     if (typeof recordRecentAlert === "function") recordRecentAlert(current, "early", at);
     var alertSound = getTimerAlertSound(current);
-    if (alertSound !== SILENT_TIMER_SOUND) playDoneSound(alertSound === "Alert2.wav" ? "Alert1.wav" : "Alert2.wav");
+    if (alertSound !== SILENT_TIMER_SOUND) {
+      playTimerCue(alertSound === "Alert2.wav" ? "Alert1.wav" : "Alert2.wav", spokenTimerMessage(current, true));
+    }
   }
   if (timerTrackingAvailable && navigator.locks && typeof navigator.locks.request === "function") {
     earlyWarningPending.add(token);
@@ -2509,7 +2560,7 @@ function settleTimerExpirations() {
   renderTimers();
   alarms.forEach(function(alarm) {
     recordRecentAlert(alarm.timer,"finish",now,alarm.deadline);
-    playDoneSound(getTimerAlertSound(alarm.timer));
+    playTimerCue(getTimerAlertSound(alarm.timer), spokenTimerMessage(alarm.timer, false));
   });
 }
 function requestTimerExpirations() {
@@ -2666,7 +2717,7 @@ function tickAlertSnoozes(now) {
       renderRecentAlerts();
       flashSentAlertSnoozes(fresh);
       if (sounds.length) announceAlertSnooze("Reminder: " + sounds.map(function(alert) { return alert.name; }).join(", "));
-      sounds.forEach(function(alert) { playDoneSound(alert.sound); });
+      sounds.forEach(function(alert) { playTimerCue(alert.sound, "Reminder: " + alert.name.replace(" · ", ", ")); });
     } finally { alertSnoozePending = false; }
   });
 }
@@ -2845,6 +2896,48 @@ function formatTime(seconds) {
   return minutes + ":" + secondsLabel;
 }
 
+function showSpokenAlertStatus(message) {
+  var status = document.getElementById("spokenAlertsStatus");
+  status.textContent = message;
+  status.hidden = !message;
+}
+function spokenTimerMessage(timer, warning) {
+  if (isFamiliarCycle(timer)) {
+    return timerAlertName(timer, warning ? "Familiar despawned" : "Familiar ready").replace(" · ", ", ") + ".";
+  }
+  var name = timerAlertName(timer).replace(" · ", ", ");
+  if (!warning) return name + " finished.";
+  var seconds = timerWarningLead(timer);
+  var amount = seconds % 60 === 0 ? (seconds === 60 ? "one minute" : seconds / 60 + " minutes") : seconds + " seconds";
+  return name + " ends in " + amount + ".";
+}
+function playTimerCue(soundFile, message, preview) {
+  if (soundFile === SILENT_TIMER_SOUND || alertVolume <= 0) {
+    if (preview && alertVolume <= 0) showSpokenAlertStatus("Turn the volume up to test the voice.");
+    return;
+  }
+  if (!spokenAlertsEnabled || !speechAvailable) {
+    playDoneSound(soundFile);
+    return;
+  }
+  var delivered = false;
+  function fallback() {
+    if (delivered || !spokenAlertsEnabled || alertVolume <= 0) return;
+    delivered = true;
+    if (preview) showSpokenAlertStatus("Voice unavailable. Played the regular alert instead.");
+    playDoneSound(soundFile);
+  }
+  try {
+    var utterance = new window.SpeechSynthesisUtterance(String(message).slice(0, 620));
+    utterance.lang = "en";
+    utterance.volume = Math.min(1, Math.max(0, alertVolume));
+    utterance.onend = function() { delivered = true; };
+    utterance.onerror = function(event) {
+      if (event.error !== "canceled" && event.error !== "interrupted") fallback();
+    };
+    speechEngine.speak(utterance);
+  } catch (_) { fallback(); }
+}
 function playDoneSound(soundFile) {
   if (soundFile === SILENT_TIMER_SOUND) return;
   var sound = new Audio(soundFile);
@@ -3187,7 +3280,7 @@ function updateServerSave(now) {
     if (Number(localStorage.getItem(resetWarnedKey)) === nextResetAt) return;
     localStorage.setItem(resetWarnedKey, String(nextResetAt));
   } catch (error) {}
-  playDoneSound(getTestSound());
+  playTimerCue(getTestSound(), "Server save in five minutes.");
 }
 try {
   resetWarning.checked = localStorage.getItem(resetWarningKey) === "1";
@@ -4387,6 +4480,7 @@ function validatedBackup(backup) {
     hunt:validatedHuntBackup(settings.hunt, knownTimers, characterIds),
     bossData:validateBossBackup(settings.bossData,characterIds),
     volume:settings.volume, serverSaveWarning:settings.serverSaveWarning,
+    spokenAlerts:typeof settings.spokenAlerts === "boolean" ? settings.spokenAlerts : undefined,
     dailies:{
       selected:characterIds.has(settings.dailies.selected) ? settings.dailies.selected : (characters[0] ? characters[0].id : ""),
       characters:characters
@@ -4422,6 +4516,7 @@ document.getElementById("backupDownload").addEventListener("click", function() {
       settings:{
         customTimers:customTimers, sounds:savedSoundSettings, theme:document.documentElement.dataset.theme,
         volume:Math.min(1, Math.max(0, alertVolume)), serverSaveWarning:resetWarning.checked, dailies:dailyData,
+        spokenAlerts:spokenAlertsEnabled,
         hunt:readHuntBackupSettings(),
         bossData:window.captureBossBackup()
       }
@@ -4499,6 +4594,9 @@ function writeBackupSettings(settings) {
     [huntBackupKeys.compact, settings.hunt.compact ? "1" : "0"],
     [huntBackupKeys.warnings, JSON.stringify(settings.hunt.warnings)]
   );
+  if (typeof settings.spokenAlerts === "boolean") {
+    changes.push([SPOKEN_ALERTS_STORAGE_KEY, settings.spokenAlerts ? "1" : "0"]);
+  }
   if (settings.hunt?.dashboardLayout) changes.push([dashboardLayoutKey,JSON.stringify(settings.hunt.dashboardLayout)]);
   if (typeof settings.hunt?.dashboardSidebarCollapsed === "boolean") changes.push([dashboardSidebarKey,settings.hunt.dashboardSidebarCollapsed ? "1" : "0"]);
   if (typeof settings.hunt?.popoutRunningOnly === "boolean") changes.push([popoutRunningOnlyKey,settings.hunt.popoutRunningOnly ? "1" : "0"]);
